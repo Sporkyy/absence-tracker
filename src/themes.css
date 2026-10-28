@@ -1,0 +1,120 @@
+/* Light colors live at their component usage sites as variable fallbacks. */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-text: #e1e9df;
+  --theme-page: #151d19;
+  --theme-accent: #a8cba4;
+  --theme-text-muted: #a4b09e;
+  --theme-text-secondary: #bac6b2;
+  --theme-line: #364138;
+  --theme-line-subtle: #2b352e;
+  --theme-blue: #a8c8ff;
+  --theme-focus: #b0c9ff;
+  --theme-header: #19221d;
+  --theme-brand-text: #18251c;
+  --theme-brand-dot: #a8bc84;
+  --theme-positive-muted: #b0c59b;
+  --theme-hover: #2c392d;
+  --theme-hover-border: #5d7353;
+  --theme-button-hover: #bfdbb7;
+  --theme-button-shadow: #00000020;
+  --theme-surface: #1d2721;
+  --theme-positive-surface: #293825;
+  --theme-positive-line: #455c3b;
+  --theme-positive-text: #c1d6a8;
+  --theme-decoration: #3b5030;
+  --theme-panel-shadow: #00000018;
+  --theme-surface-muted: #232e26;
+  --theme-text-faint: #9fab96;
+  --theme-scrollbar: #5e7157;
+  --theme-disabled: #7a8972;
+  --theme-pto-bg: #263c5c;
+  --theme-pto-border: #3a5378;
+  --theme-pto-date: #b8d0fc;
+  --theme-pto-text: #c4d9ff;
+  --theme-pto-hover: #344e75;
+  --theme-holiday-bg: #463820;
+  --theme-holiday-border: #695334;
+  --theme-holiday-date: #e1c284;
+  --theme-holiday-text: #f6d690;
+  --theme-holiday-hover: #5b4727;
+  --theme-today: #c8dfb3;
+  --theme-chart-line: #3c4b34;
+  --theme-chart: #516d43;
+  --theme-chart-low: #a6bd87;
+  --theme-chart-negative: #e79f88;
+  --theme-link-hover: #d4e4c9;
+  --theme-negative: #f1ac97;
+  --theme-negative-bg: #482e28;
+  --theme-notice-bg: #463820;
+  --theme-notice-border: #80653c;
+  --theme-modal-shadow: #00000060;
+  --theme-modal: #202a23;
+  --theme-backdrop: #080f0bcc;
+  --theme-button-text: #17251b;
+}
+
+/* System mode also works before the application loads. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --theme-text: #e1e9df;
+    --theme-page: #151d19;
+    --theme-accent: #a8cba4;
+    --theme-text-muted: #a4b09e;
+    --theme-text-secondary: #bac6b2;
+    --theme-line: #364138;
+    --theme-line-subtle: #2b352e;
+    --theme-blue: #a8c8ff;
+    --theme-focus: #b0c9ff;
+    --theme-header: #19221d;
+    --theme-brand-text: #18251c;
+    --theme-brand-dot: #a8bc84;
+    --theme-positive-muted: #b0c59b;
+    --theme-hover: #2c392d;
+    --theme-hover-border: #5d7353;
+    --theme-button-hover: #bfdbb7;
+    --theme-button-shadow: #00000020;
+    --theme-surface: #1d2721;
+    --theme-positive-surface: #293825;
+    --theme-positive-line: #455c3b;
+    --theme-positive-text: #c1d6a8;
+    --theme-decoration: #3b5030;
+    --theme-panel-shadow: #00000018;
+    --theme-surface-muted: #232e26;
+    --theme-text-faint: #9fab96;
+    --theme-scrollbar: #5e7157;
+    --theme-disabled: #7a8972;
+    --theme-pto-bg: #263c5c;
+    --theme-pto-border: #3a5378;
+    --theme-pto-date: #b8d0fc;
+    --theme-pto-text: #c4d9ff;
+    --theme-pto-hover: #344e75;
+    --theme-holiday-bg: #463820;
+    --theme-holiday-border: #695334;
+    --theme-holiday-date: #e1c284;
+    --theme-holiday-text: #f6d690;
+    --theme-holiday-hover: #5b4727;
+    --theme-today: #c8dfb3;
+    --theme-chart-line: #3c4b34;
+    --theme-chart: #516d43;
+    --theme-chart-low: #a6bd87;
+    --theme-chart-negative: #e79f88;
+    --theme-link-hover: #d4e4c9;
+    --theme-negative: #f1ac97;
+    --theme-negative-bg: #482e28;
+    --theme-notice-bg: #463820;
+    --theme-notice-border: #80653c;
+    --theme-modal-shadow: #00000060;
+    --theme-modal: #202a23;
+    --theme-backdrop: #080f0bcc;
+    --theme-button-text: #17251b;
+  }
+}

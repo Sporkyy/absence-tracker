@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  createPlan,
+  projectYear,
+  datesBetween,
+  updateEntries,
+  validatePlan,
+} from "../src/lib/planner.js";
+
+test("FY27 reproduces the screenshot balances and PTO totals", () => {
+  const months = projectYear(createPlan(2027));
+  assert.deepEqual(
+    months.map((m) => m.used),
+    [0, 0, 0, 0, 8, 32, 48, 0, 40, 0, 0, 32],
+  );
+  assert.deepEqual(
+    months.map((m) => m.closing),
+    [103, 115, 127, 139, 143, 123, 87, 99, 71, 83, 95, 75],
+  );
+  assert.equal(months[9].opening, 71);
+});
+
+test("date ranges cross year boundaries and exclude weekends", () => {
+  assert.deepEqual(datesBetween("2026-12-31", "2027-01-04"), [
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-04",
+  ]);
+  assert.deepEqual(datesBetween("2027-01-05", "2027-01-04"), []);
+});
+
+test("PTO range preserves holidays, supports partial days, and propagates balances", () => {
+  const plan = createPlan(2027);
+  const entries = updateEntries(plan.entries, ["2026-07-02", "2026-07-03"], {
+    type: "pto",
+    hours: 4,
+    note: "Long weekend",
+  });
+  assert.equal(entries["2026-07-03"].type, "holiday");
+  assert.equal(projectYear({ ...plan, entries })[11].closing, 71);
+  const cleared = updateEntries(entries, ["2026-07-02"], null);
+  assert.equal(projectYear({ ...plan, entries: cleared })[11].closing, 75);
+});
+
+test("calendar includes leap day and correctly aligns Monday first", () => {
+  const feb = projectYear(createPlan(2028))[7];
+  assert.equal(feb.days.length, 29);
+  assert.equal(feb.offset, 1);
+  assert.equal(feb.days[28].key, "2028-02-29");
+});
+
+test("overdrawn balances stay visible and other fiscal years start empty", () => {
+  const plan = createPlan(2028);
+  assert.equal(Object.keys(plan.entries).length, 0);
+  plan.opening = 0;
+  plan.accrual = 0;
+  plan.entries["2027-07-01"] = { type: "pto", hours: 8, note: "" };
+  assert.equal(projectYear(plan)[11].closing, -8);
+});
+
+test("stored plans are validated before use", () => {
+  assert.equal(validatePlan(createPlan(2027)), true);
+  assert.equal(validatePlan({ ...createPlan(2027), opening: null }), false);
+  assert.equal(
+    validatePlan({
+      ...createPlan(2027),
+      entries: { "2026-07-01": { type: "pto", hours: -8 } },
+    }),
+    false,
+  );
+});

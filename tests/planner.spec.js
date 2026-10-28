@@ -1,0 +1,134 @@
+import { test, expect } from "@playwright/test";
+import { createPlan, STORAGE_KEY } from "../src/lib/planner.js";
+
+test("invalid saved state shows a recovery notice without overwriting it", async ({
+  page,
+}) => {
+  const saved = JSON.stringify({
+    year: "2027",
+    plans: { 2027: createPlan(2027) },
+  });
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    { key: STORAGE_KEY, value: saved },
+  );
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(
+    "Saved data could not be loaded",
+  );
+  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY),
+  ).toBe(saved);
+});
+
+test("screenshot plan renders, edits propagate, and changes survive reload", async ({
+  page,
+}, testInfo) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  await expect(page.locator(".calendar-table tbody tr")).toHaveCount(12);
+  await page.screenshot({
+    path: testInfo.outputPath("desktop.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "July 2, 2026, no time off", exact: true })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Edit your day." });
+  await editor.getByLabel("Hours per workday").fill("4");
+  await editor.getByLabel("A note for yourself").fill("A slow afternoon");
+  await editor.getByRole("button", { name: "Save time off" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("71hrs");
+  await page.reload();
+  await expect(
+    page.getByRole("button", {
+      name: "July 2, 2026, 4 hours PTO, A slow afternoon",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("71hrs");
+  await page
+    .getByRole("button", {
+      name: "July 2, 2026, 4 hours PTO, A slow afternoon",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("button", { name: "Remove entry" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  expect(errors).toEqual([]);
+});
+
+test("ranges skip weekends and holidays, settings update projections, and years stay separate", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Plan time off", exact: true })
+    .click();
+  const editor = page.getByRole("dialog", { name: "A little time away." });
+  await editor.getByLabel("From", { exact: true }).fill("2026-07-02");
+  await editor.getByLabel("Through", { exact: true }).fill("2026-07-06");
+  await editor.getByRole("button", { name: "Save time off" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("59hrs");
+  await expect(
+    page.getByRole("button", { name: /July 3, 2026, holiday/ }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Plan settings", exact: true })
+    .click();
+  await page.getByLabel("Monthly accrual (hours)").fill("13");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("71hrs");
+  await page.getByRole("button", { name: "Next fiscal year" }).click();
+  await expect(page.locator(".year-tag")).toHaveText("FY28");
+  await expect(page.locator(".blue-text")).toHaveText("0hrs");
+  await page.getByRole("button", { name: "Previous fiscal year" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("71hrs");
+  await page
+    .getByRole("button", { name: "Plan settings", exact: true })
+    .click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Plan settings", exact: true }),
+  ).toBeFocused();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export plan" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("absence-fy2027.json");
+});
+
+test("narrow screens contain calendar scrolling and support day editing", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const scroll = page.getByRole("region", { name: /Fiscal year calendar/ });
+  expect(
+    await scroll.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("mobile.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Plan time off", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "A little time away." }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("mobile-editor.png") });
+  await page.getByRole("button", { name: "Close time off editor" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});

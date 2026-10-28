@@ -1,0 +1,677 @@
+<script>
+  import { onMount } from "svelte";
+  import Icon from "./Icon.svelte";
+  import {
+    STORAGE_KEY,
+    weekdays,
+    createPlan,
+    projectYear,
+    fiscalBounds,
+    datesBetween,
+    updateEntries,
+    validatePlan,
+    formatDate,
+    dateKey,
+  } from "./lib/planner.js";
+
+  let plans = $state({ 2027: createPlan(2027) });
+  let year = $state(2027);
+  let ready = $state(false);
+  let storageError = $state("");
+  let status = $state("");
+  let theme = $state(document.documentElement.dataset.theme || "system");
+  let systemDark = $state(
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  let themeError = $state("");
+  let dark = $derived(theme === "dark" || (theme === "system" && systemDark));
+  let editor;
+  let settings;
+  let formStart = $state("");
+  let formEnd = $state("");
+  let formType = $state("pto");
+  let formHours = $state(8);
+  let formNote = $state("");
+  let formError = $state("");
+  let editingKey = $state("");
+  let opening = $state(91);
+  let accrual = $state(12);
+  let dayHours = $state(8);
+  let settingsError = $state("");
+
+  const today = dateKey(new Date());
+  let plan = $derived(plans[year]);
+  let months = $derived(projectYear(plan));
+  let bounds = $derived(fiscalBounds(year));
+  let used = $derived(months.reduce((total, month) => total + month.used, 0));
+  let closing = $derived(months[11].closing);
+  let lowest = $derived(
+    Math.min(plan.opening, ...months.map((month) => month.closing)),
+  );
+  let chartMax = $derived(
+    Math.max(1, plan.opening, ...months.map((month) => month.closing)) * 1.12,
+  );
+  let holidays = $derived(
+    Object.values(plan.entries).filter((entry) => entry.type === "holiday")
+      .length,
+  );
+  const number = (n) => Number(n.toFixed(2)).toLocaleString("en-US");
+
+  onMount(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const followSystem = () => {
+      systemDark = media.matches;
+    };
+    const syncTheme = (event) => {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === "absence-theme" || event.key === null)
+      ) {
+        theme = ["light", "dark"].includes(event.newValue)
+          ? event.newValue
+          : "system";
+      }
+    };
+    media.addEventListener("change", followSystem);
+    window.addEventListener("storage", syncTheme);
+    return () => {
+      media.removeEventListener("change", followSystem);
+      window.removeEventListener("storage", syncTheme);
+    };
+  });
+
+  $effect(() => {
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="color-scheme"]').content =
+      theme === "system" ? "light dark" : theme;
+  });
+
+  function changeTheme(event) {
+    theme = event.currentTarget.value;
+    themeError = "";
+    try {
+      if (theme === "system") localStorage.removeItem("absence-theme");
+      else localStorage.setItem("absence-theme", theme);
+    } catch {
+      themeError =
+        "Your theme changed for this visit, but the browser could not save your preference.";
+    }
+  }
+
+  onMount(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const data = JSON.parse(stored);
+        if (
+          !data ||
+          !Number.isInteger(data.year) ||
+          !data.plans ||
+          Array.isArray(data.plans) ||
+          !Object.values(data.plans).every(validatePlan) ||
+          !Object.entries(data.plans).every(
+            ([key, value]) => Number(key) === value.year,
+          ) ||
+          !data.plans[data.year]
+        )
+          throw new Error("Invalid saved data");
+        plans = data.plans;
+        year = data.year;
+      }
+    } catch {
+      storageError =
+        "Saved data could not be loaded. The example plan is shown. Export a backup before making changes.";
+      return;
+    }
+    ready = true;
+  });
+
+  $effect(() => {
+    const data = JSON.stringify({ year, plans });
+    if (ready) {
+      try {
+        localStorage.setItem(STORAGE_KEY, data);
+        storageError = "";
+      } catch {
+        storageError =
+          "Browser storage is unavailable. Export a backup to keep your changes.";
+      }
+    }
+  });
+
+  function changeYear(next) {
+    if (next < 2001 || next > 2100) return;
+    if (!plans[next]) plans[next] = createPlan(next);
+    year = next;
+    status = `Fiscal year ${next} selected.`;
+  }
+
+  function openEditor(key = "") {
+    editingKey = key;
+    const entry = plan.entries[key];
+    formStart =
+      key ||
+      (today >= bounds.start && today <= bounds.end ? today : bounds.start);
+    formEnd = formStart;
+    formType = entry?.type ?? "pto";
+    formHours = entry?.type === "pto" ? entry.hours : plan.dayHours;
+    formNote = entry?.note ?? "";
+    formError = "";
+    editor.showModal();
+  }
+
+  function saveEntry(event) {
+    event.preventDefault();
+    if (
+      formStart < bounds.start ||
+      formEnd > bounds.end ||
+      formStart > formEnd
+    ) {
+      formError =
+        "Choose a date range within this fiscal year, with the end on or after the start.";
+      return;
+    }
+    const dates = datesBetween(formStart, formEnd);
+    const editable = dates.filter(
+      (key) =>
+        formType === "holiday" ||
+        key === editingKey ||
+        plan.entries[key]?.type !== "holiday",
+    );
+    if (!editable.length) {
+      formError =
+        "This range has no available workdays. Weekends and existing holidays are excluded.";
+      return;
+    }
+    if (
+      formType === "pto" &&
+      (!Number.isFinite(formHours) || formHours <= 0 || formHours > 24)
+    ) {
+      formError = "Enter PTO hours greater than 0 and no more than 24.";
+      return;
+    }
+    // Editing can move an entry or explicitly convert a holiday to PTO.
+    const entries = { ...plan.entries };
+    if (editingKey) delete entries[editingKey];
+    plan.entries = updateEntries(entries, dates, {
+      type: formType,
+      hours: formType === "holiday" ? 0 : formHours,
+      note: formNote.trim(),
+    });
+    status = `${editable.length} ${formType === "pto" ? "PTO" : "holiday"} ${editable.length === 1 ? "day" : "days"} saved.`;
+    editor.close();
+  }
+
+  function removeEntry() {
+    plan.entries = updateEntries(plan.entries, [editingKey], null);
+    status = `Entry removed for ${formatDate(editingKey)}.`;
+    editor.close();
+  }
+
+  function openSettings() {
+    opening = plan.opening;
+    accrual = plan.accrual;
+    dayHours = plan.dayHours;
+    settingsError = "";
+    settings.showModal();
+  }
+
+  function saveSettings(event) {
+    event.preventDefault();
+    if (
+      ![opening, accrual, dayHours].every(Number.isFinite) ||
+      opening < 0 ||
+      accrual < 0 ||
+      dayHours <= 0 ||
+      dayHours > 24
+    ) {
+      settingsError =
+        "Enter valid balances and a workday between 0 and 24 hours.";
+      return;
+    }
+    plans[year] = { ...plan, opening, accrual, dayHours };
+    status = "Plan settings updated.";
+    settings.close();
+  }
+
+  function exportPlan() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ year, plans }, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `absence-fy${year}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    status = "Plan exported as a JSON backup.";
+  }
+</script>
+
+<svelte:head>
+  <title>FY{String(year).slice(-2)} planner | Absence</title>
+  <meta name="theme-color" content={dark ? "#151d19" : "#f7f8f4"} />
+</svelte:head>
+
+<header class="site-header">
+  <a class="brand" href="./" aria-label="Absence home"
+    ><span class="brand-mark">a<span>↗</span></span>absence<span
+      class="brand-dot">.</span
+    ></a
+  >
+  <span class="header-divider"></span>
+  <span class="header-caption">A little space for time away</span>
+  <div class="header-right">
+    <span class="local-note"
+      ><span class="status-dot"></span>{storageError
+        ? "Storage needs attention"
+        : "Saved on this device"}</span
+    >
+    <label class="theme-control">
+      <Icon name={dark ? "moon" : "sun"} size={16} />
+      <span class="sr-only">Color theme</span>
+      <select value={theme} onchange={changeTheme}>
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <button
+      class="icon-button"
+      onclick={openSettings}
+      aria-label="Plan settings"><Icon name="settings" /></button
+    >
+  </div>
+</header>
+
+<main>
+  {#if themeError}<div class="notice" role="status">{themeError}</div>{/if}
+  {#if storageError}<div class="notice" role="alert">{storageError}</div>{/if}
+  <section class="intro" aria-labelledby="page-title">
+    <div>
+      <div class="eyebrow">
+        <span class="tiny-line"></span> YOUR TIME, THOUGHTFULLY PLANNED
+      </div>
+      <h1 id="page-title">Good things take time <span>off.</span></h1>
+      <p>See the whole year. Make a little room for yourself.</p>
+    </div>
+    <button class="primary-button" onclick={() => openEditor()}
+      ><Icon name="plus" size={17} /> Plan time off</button
+    >
+  </section>
+
+  <section class="summary" aria-label="Annual PTO summary">
+    <article class="stat">
+      <div class="stat-label">
+        Opening balance <Icon name="calendar" size={16} />
+      </div>
+      <div class="stat-value">{number(plan.opening)}<span>hrs</span></div>
+      <div class="stat-description">Carried into July {year - 1}</div>
+    </article>
+    <article class="stat">
+      <div class="stat-label">
+        Earned this year <span class="small-plus">+</span>
+      </div>
+      <div class="stat-value">{number(plan.accrual * 12)}<span>hrs</span></div>
+      <div class="stat-description">
+        {number(plan.accrual)} hours added each month
+      </div>
+    </article>
+    <article class="stat">
+      <div class="stat-label">
+        Planned time off <Icon name="sun" size={17} />
+      </div>
+      <div class="stat-value blue-text">{number(used)}<span>hrs</span></div>
+      <div class="stat-description">
+        {number(used / plan.dayHours)} workdays to look forward to
+      </div>
+    </article>
+    <article class="stat remaining">
+      <div class="stat-label">
+        Projected year-end <Icon name="leaf" size={17} />
+      </div>
+      <div class:negative={closing < 0} class="stat-value">
+        {number(closing)}<span>hrs</span>
+      </div>
+      <div class="stat-description">
+        {number(closing / plan.dayHours)} workdays left in your pocket
+      </div>
+      <span class="card-decoration" aria-hidden="true">✳</span>
+    </article>
+  </section>
+
+  <section class="planner" aria-labelledby="planner-title">
+    <div class="planner-toolbar">
+      <div class="planner-heading">
+        <span class="section-icon"><Icon name="calendar" size={19} /></span>
+        <h2 id="planner-title">Your year at a glance</h2>
+        <span class="year-tag">FY{String(year).slice(-2)}</span>
+      </div>
+      <div class="year-controls">
+        <button
+          class="icon-button"
+          aria-label="Previous fiscal year"
+          onclick={() => changeYear(year - 1)}
+          disabled={year <= 2001}
+          ><span class="rotate"><Icon name="chevron" size={15} /></span></button
+        ><span
+          >Jul {year - 1} <span class="range-arrow">→</span> Jun {year}</span
+        ><button
+          class="icon-button"
+          aria-label="Next fiscal year"
+          onclick={() => changeYear(year + 1)}
+          disabled={year >= 2100}><Icon name="chevron" size={15} /></button
+        >
+      </div>
+    </div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus this region to scroll the calendar.) -->
+    <div
+      class="calendar-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Fiscal year calendar, scroll horizontally on small screens"
+    >
+      <table class="calendar-table">
+        <caption class="sr-only"
+          >July {year - 1} through June {year}. Select a weekday to edit PTO or
+          holidays. Balances are in hours.</caption
+        >
+        <thead
+          ><tr
+            ><th scope="col" class="month-col">MONTH</th
+            >{#each Array.from({ length: 37 }) as _, index}<th
+                scope="col"
+                class:weekend={index % 7 > 4}
+                class:week-start={index % 7 === 0}
+                class="day-heading"
+                ><span class="sr-only"
+                  >Week {Math.floor(index / 7) + 1},
+                </span>{weekdays[index % 7]}</th
+              >{/each}<th scope="col" class="balance-heading">START</th><th
+              scope="col"
+              class="balance-heading">USED</th
+            ><th scope="col" class="balance-heading end-heading">END</th></tr
+          ></thead
+        >
+        <tbody>
+          {#each months as month, index}
+            <tr class:quarter-end={[2, 5, 8].includes(index)}>
+              <th scope="row" class="month-col"
+                ><span class="month-name">{month.name}</span><span
+                  class="month-year">{month.year}</span
+                ></th
+              >
+              {#each Array.from({ length: 37 }) as _, slot}
+                {@const day = month.days[slot - month.offset]}
+                <td
+                  class="day-cell"
+                  class:weekend={slot % 7 > 4}
+                  class:week-start={slot % 7 === 0}
+                >
+                  {#if day}<button
+                      class="day-button"
+                      class:pto={day.entry?.type === "pto"}
+                      class:holiday={day.entry?.type === "holiday"}
+                      class:today={day.key === today}
+                      disabled={day.weekend}
+                      onclick={() => openEditor(day.key)}
+                      aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === "pto" ? `${day.entry.hours} hours PTO` : "holiday"}${day.entry.note ? `, ${day.entry.note}` : ""}` : ", no time off"}`}
+                      title={day.entry?.note ||
+                        (day.entry?.type === "pto"
+                          ? `${day.entry.hours} hours PTO`
+                          : day.entry?.type === "holiday"
+                            ? "Holiday"
+                            : "Plan time off")}
+                      ><span class="day-number">{day.number}</span><span
+                        class="day-value"
+                        >{day.entry?.type === "pto"
+                          ? number(day.entry.hours)
+                          : day.entry?.type === "holiday"
+                            ? "H"
+                            : ""}</span
+                      ></button
+                    >{/if}
+                </td>
+              {/each}
+              <td class="balance opening-balance">{number(month.opening)}</td
+              ><td class="balance" class:has-used={month.used > 0}
+                >{month.used ? number(month.used) : "·"}</td
+              ><td
+                class="balance end-balance"
+                class:negative={month.closing < 0}
+                ><span>{number(month.closing)}</span></td
+              >
+            </tr>
+          {/each}
+        </tbody>
+        <tfoot
+          ><tr
+            ><th scope="row" colspan="38"
+              ><span class="footer-label">THE FULL PICTURE</span><span
+                class="footer-detail"
+                >12 months · {holidays} holidays · {number(plan.accrual * 12)} hours
+                earned</span
+              ></th
+            ><td class="balance">{number(plan.opening)}</td><td
+              class="balance has-used">{number(used)}</td
+            ><td class="balance end-balance" class:negative={closing < 0}
+              ><span>{number(closing)}</span></td
+            ></tr
+          ></tfoot
+        >
+      </table>
+    </div>
+    <div class="planner-footer">
+      <div class="legend">
+        <span><i class="legend-pto"></i> Planned PTO</span><span
+          ><i class="legend-holiday"></i> Paid holiday</span
+        ><span><i class="legend-weekend"></i> Weekend</span>
+      </div>
+      <span class="calendar-hint"
+        >Click a weekday to make a plan <Icon name="arrow" size={13} /></span
+      >
+    </div>
+  </section>
+
+  <section class="forecast" aria-labelledby="forecast-title">
+    <div class="forecast-copy">
+      <span class="eyebrow">LOOKING AHEAD</span>
+      <h2 id="forecast-title">A little breathing room.</h2>
+      <p>
+        {lowest < 0
+          ? "Your plan dips below zero. Adjust your time off or opening balance to get back on track."
+          : `Your lowest projected balance is ${number(lowest)} hours. There’s room to enjoy the year.`}
+      </p>
+      <span class="forecast-pill" class:warning={lowest < 0}
+        ><Icon name={lowest < 0 ? "calendar" : "check"} size={14} />
+        {lowest < 0
+          ? "Review your balance"
+          : "Your plan stays in balance"}</span
+      >
+    </div>
+    <div
+      class="balance-chart"
+      role="img"
+      aria-label={`Monthly closing balances: ${months.map((m) => `${m.name} ${number(m.closing)} hours`).join(", ")}`}
+    >
+      <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
+      <div class="chart-bars">
+        {#each months as month}<div class="chart-column">
+            <span class:negative={month.closing < 0}
+              >{number(month.closing)}</span
+            >
+            <div class="bar-space">
+              <div
+                class="chart-bar"
+                class:low={month.closing === lowest}
+                class:overdrawn={month.closing < 0}
+                style={`height: ${Math.max(3, (Math.max(0, month.closing) / chartMax) * 100)}%`}
+              ></div>
+            </div>
+            <span class="chart-month">{month.short}</span>
+          </div>{/each}
+      </div>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span><Icon name="leaf" size={15} /> Time off is time well spent.</span>
+    <div>
+      <span>Stored in this browser</span><button
+        class="text-button"
+        onclick={exportPlan}
+        ><Icon name="download" size={14} /> Export plan</button
+      >
+    </div>
+  </footer>
+  <p class="sr-only" role="status">{status}</p>
+</main>
+
+<dialog bind:this={editor} class="modal" aria-labelledby="editor-title">
+  <form onsubmit={saveEntry}>
+    <div class="modal-top">
+      <span class="eyebrow">MAKE ROOM FOR YOU</span><button
+        type="button"
+        class="icon-button"
+        aria-label="Close time off editor"
+        onclick={() => editor.close()}><Icon name="close" /></button
+      >
+    </div>
+    <h2 id="editor-title">
+      {editingKey ? "Edit your day." : "A little time away."}
+    </h2>
+    <p class="modal-description">
+      Plan a day or a whole stretch. Your balance follows along.
+    </p>
+    <div class="type-options">
+      <label class:active={formType === "pto"}
+        ><input type="radio" bind:group={formType} value="pto" /> Planned PTO</label
+      ><label class:active={formType === "holiday"}
+        ><input type="radio" bind:group={formType} value="holiday" /> Paid holiday</label
+      >
+    </div>
+    <div class="form-row">
+      <label
+        >From<input
+          type="date"
+          bind:value={formStart}
+          min={bounds.start}
+          max={bounds.end}
+          required
+          onchange={() => {
+            if (formEnd < formStart) formEnd = formStart;
+          }}
+        /></label
+      ><label
+        >Through<input
+          type="date"
+          bind:value={formEnd}
+          min={formStart || bounds.start}
+          max={bounds.end}
+          required
+        /></label
+      >
+    </div>
+    {#if formType === "pto"}<label
+        >Hours per workday<input
+          type="number"
+          bind:value={formHours}
+          min="0.25"
+          max="24"
+          step="0.25"
+          required
+        /></label
+      >{/if}
+    <label
+      >A note for yourself <span class="optional">(optional)</span><input
+        type="text"
+        bind:value={formNote}
+        maxlength="200"
+        placeholder={formType === "pto"
+          ? "A trip, a slow morning, a fresh start…"
+          : "Holiday name"}
+      /></label
+    >
+    <p class="form-help">
+      Weekends are excluded. Paid holidays do not use PTO.{formType === "pto"
+        ? " Existing holidays are skipped when adding a range."
+        : ""}
+    </p>
+    {#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
+    <div class="modal-actions">
+      {#if editingKey && plan.entries[editingKey]}<button
+          class="delete-button"
+          type="button"
+          onclick={removeEntry}>Remove entry</button
+        >{:else}<button
+          class="text-button"
+          type="button"
+          onclick={() => editor.close()}>Cancel</button
+        >{/if}<button class="primary-button" type="submit"
+        ><Icon name="check" size={16} /> Save {formType === "pto"
+          ? "time off"
+          : "holiday"}</button
+      >
+    </div>
+  </form>
+</dialog>
+
+<dialog bind:this={settings} class="modal" aria-labelledby="settings-title">
+  <form onsubmit={saveSettings}>
+    <div class="modal-top">
+      <span class="eyebrow">THE STARTING POINT</span><button
+        type="button"
+        class="icon-button"
+        aria-label="Close settings"
+        onclick={() => settings.close()}><Icon name="close" /></button
+      >
+    </div>
+    <h2 id="settings-title">Your plan, your pace.</h2>
+    <p class="modal-description">
+      Set the numbers for FY{String(year).slice(-2)}. Balances update across the
+      year.
+    </p>
+    <label
+      >Opening balance in July (hours)<input
+        type="number"
+        min="0"
+        step="0.25"
+        required
+        bind:value={opening}
+      /></label
+    >
+    <label
+      >Monthly accrual (hours)<input
+        type="number"
+        min="0"
+        step="0.25"
+        required
+        bind:value={accrual}
+      /></label
+    >
+    <label
+      >Hours in a workday<input
+        type="number"
+        min="0.25"
+        max="24"
+        step="0.25"
+        required
+        bind:value={dayHours}
+      /></label
+    >
+    <p class="form-help">
+      Each month: opening balance + accrual − PTO = closing balance. Workday
+      hours set the default for new entries and the days shown in your summary.
+    </p>
+    {#if settingsError}<p class="form-error" role="alert">
+        {settingsError}
+      </p>{/if}
+    <div class="modal-actions">
+      <button class="text-button" type="button" onclick={() => settings.close()}
+        >Cancel</button
+      ><button class="primary-button" type="submit">Save settings</button>
+    </div>
+  </form>
+</dialog>
