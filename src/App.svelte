@@ -1,6 +1,8 @@
 <script>
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
+  import AccrualSettings from "./AccrualSettings.svelte";
+  import { validateEmployment, formatMonth } from "./lib/accrual.js";
   import {
     STORAGE_KEY,
     weekdays,
@@ -38,10 +40,17 @@
   let accrual = $state(12);
   let dayHours = $state(8);
   let settingsError = $state("");
+  let employment = $state(null);
+  let employmentDraft = $state(null);
 
   const today = dateKey(new Date());
   let plan = $derived(plans[year]);
-  let months = $derived(projectYear(plan));
+  let months = $derived(projectYear(plan, employment));
+  let earned = $derived(
+    months.reduce((total, month) => total + month.accrual, 0),
+  );
+  let minAccrual = $derived(Math.min(...months.map((month) => month.accrual)));
+  let maxAccrual = $derived(Math.max(...months.map((month) => month.accrual)));
   let bounds = $derived(fiscalBounds(year));
   let used = $derived(months.reduce((total, month) => total + month.used, 0));
   let closing = $derived(months[11].closing);
@@ -108,6 +117,7 @@
           !data ||
           !Number.isInteger(data.year) ||
           !data.plans ||
+          !validateEmployment(data.employment) ||
           Array.isArray(data.plans) ||
           !Object.values(data.plans).every(validatePlan) ||
           !Object.entries(data.plans).every(
@@ -118,6 +128,7 @@
           throw new Error("Invalid saved data");
         plans = data.plans;
         year = data.year;
+        employment = data.employment ?? null;
       }
     } catch {
       storageError =
@@ -128,7 +139,7 @@
   });
 
   $effect(() => {
-    const data = JSON.stringify({ year, plans });
+    const data = JSON.stringify({ year, plans, employment });
     if (ready) {
       try {
         localStorage.setItem(STORAGE_KEY, data);
@@ -213,6 +224,9 @@
     opening = plan.opening;
     accrual = plan.accrual;
     dayHours = plan.dayHours;
+    employmentDraft = employment
+      ? JSON.parse(JSON.stringify(employment))
+      : null;
     settingsError = "";
     settings.showModal();
   }
@@ -230,14 +244,22 @@
         "Enter valid balances and a workday between 0 and 24 hours.";
       return;
     }
+    if (!validateEmployment(employmentDraft)) {
+      settingsError =
+        "Complete the hire month, timing choices, and service levels. Custom levels must start at year 0 and increase without duplicates.";
+      return;
+    }
     plans[year] = { ...plan, opening, accrual, dayHours };
+    employment = employmentDraft
+      ? JSON.parse(JSON.stringify(employmentDraft))
+      : null;
     status = "Plan settings updated.";
     settings.close();
   }
 
   function exportPlan() {
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ year, plans }, null, 2)], {
+      new Blob([JSON.stringify({ year, plans, employment }, null, 2)], {
         type: "application/json",
       }),
     );
@@ -314,9 +336,11 @@
       <div class="stat-label">
         Earned this year <span class="small-plus">+</span>
       </div>
-      <div class="stat-value">{number(plan.accrual * 12)}<span>hrs</span></div>
+      <div class="stat-value">{number(earned)}<span>hrs</span></div>
       <div class="stat-description">
-        {number(plan.accrual)} hours added each month
+        {minAccrual === maxAccrual
+          ? `${number(minAccrual)} hours added each month`
+          : `${number(minAccrual)} to ${number(maxAccrual)} hours per month`}
       </div>
     </article>
     <article class="stat">
@@ -341,6 +365,14 @@
       <span class="card-decoration" aria-hidden="true">✳</span>
     </article>
   </section>
+
+  {#if employment}<p class="service-plan-note">
+      <Icon name="calendar" size={14} /> Service-based accrual · Hired {formatMonth(
+        employment.hireMonth,
+      )} · Rate changes {employment.effective === "anniversary"
+        ? "in the anniversary month"
+        : "the month after your anniversary"}
+    </p>{/if}
 
   <section class="planner" aria-labelledby="planner-title">
     <div class="planner-toolbar">
@@ -391,8 +423,11 @@
                 </span>{weekdays[index % 7]}</th
               >{/each}<th scope="col" class="balance-heading">START</th><th
               scope="col"
-              class="balance-heading">USED</th
-            ><th scope="col" class="balance-heading end-heading">END</th></tr
+              class="balance-heading">EARN</th
+            ><th scope="col" class="balance-heading">USED</th><th
+              scope="col"
+              class="balance-heading end-heading">END</th
+            ></tr
           ></thead
         >
         <tbody>
@@ -436,6 +471,7 @@
                 </td>
               {/each}
               <td class="balance opening-balance">{number(month.opening)}</td
+              ><td class="balance earned-balance">{number(month.accrual)}</td
               ><td class="balance" class:has-used={month.used > 0}
                 >{month.used ? number(month.used) : "·"}</td
               ><td
@@ -451,13 +487,13 @@
             ><th scope="row" colspan="38"
               ><span class="footer-label">THE FULL PICTURE</span><span
                 class="footer-detail"
-                >12 months · {holidays} holidays · {number(plan.accrual * 12)} hours
-                earned</span
+                >12 months · {holidays} holidays · {number(earned)} hours earned</span
               ></th
             ><td class="balance">{number(plan.opening)}</td><td
-              class="balance has-used">{number(used)}</td
-            ><td class="balance end-balance" class:negative={closing < 0}
-              ><span>{number(closing)}</span></td
+              class="balance earned-balance">{number(earned)}</td
+            ><td class="balance has-used">{number(used)}</td><td
+              class="balance end-balance"
+              class:negative={closing < 0}><span>{number(closing)}</span></td
             ></tr
           ></tfoot
         >
@@ -499,8 +535,12 @@
       <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
       <div class="chart-bars">
         {#each months as month}<div class="chart-column">
-            <span class:negative={month.closing < 0}
-              >{number(month.closing)}</span
+            <span
+              class:negative={month.closing < 0}
+              title={`${number(month.closing)} hours`}
+              ><span class="chart-precise">{number(month.closing)}</span><span
+                class="chart-compact">{number(Math.round(month.closing))}</span
+              ></span
             >
             <div class="bar-space">
               <div
@@ -651,6 +691,9 @@
         bind:value={accrual}
       /></label
     >
+    {#if employmentDraft}<p class="form-help">
+        The fixed monthly rate applies when service-based accrual is off.
+      </p>{/if}
     <label
       >Hours in a workday<input
         type="number"
@@ -661,6 +704,12 @@
         bind:value={dayHours}
       /></label
     >
+    <AccrualSettings
+      bind:employment={employmentDraft}
+      flatRate={accrual}
+      {dayHours}
+      currentMonth={today.slice(0, 7)}
+    />
     <p class="form-help">
       Each month: opening balance + accrual − PTO = closing balance. Workday
       hours set the default for new entries and the days shown in your summary.

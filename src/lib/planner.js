@@ -1,3 +1,5 @@
+import { monthlyAccrual } from "./accrual.js";
+
 export const STORAGE_KEY = "absence-planner-v1";
 export const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
 export const dateKey = (date) =>
@@ -76,7 +78,7 @@ export function createPlan(year) {
   return plan;
 }
 
-export function projectYear(plan) {
+export function projectYear(plan, employment = null) {
   let balance = plan.opening;
   return Array.from({ length: 12 }, (_, index) => {
     const first = new Date(plan.year - 1, 6 + index, 1, 12);
@@ -100,13 +102,24 @@ export function projectYear(plan) {
       0,
     );
     const opening = balance;
-    balance += plan.accrual - used;
+    const accrual = monthlyAccrual(
+      plan.accrual,
+      employment,
+      dateKey(first).slice(0, 7),
+      plan.dayHours,
+    );
+    balance += accrual - used;
+    // Remove machine roundoff around zero without rounding the monthly rates
+    const roundoff =
+      Number.EPSILON * Math.max(1, Math.abs(opening), accrual, used) * 12;
+    if (Math.abs(balance) < roundoff) balance = 0;
     return {
       name: first.toLocaleDateString("en-US", { month: "long" }),
       short: first.toLocaleDateString("en-US", { month: "short" }),
       year: first.getFullYear(),
       offset: (first.getDay() + 6) % 7,
       days,
+      accrual,
       used,
       opening,
       closing: balance,

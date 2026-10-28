@@ -36,6 +36,8 @@ or weaken checks to get a change through.
 
 - `src/App.svelte`: planner UI, dialogs, Svelte state, browser persistence, and theme preference.
 - `src/lib/planner.js`: pure date, entry, validation, and balance calculations; FY27 seed data.
+- `src/lib/accrual.js` and `src/AccrualSettings.svelte`: service counts, monthly staff rates, policy
+  choices, milestone dates, and the shared employment schedule editor.
 - `src/app.css`: layout and component styling, with existing light colors as variable fallbacks.
 - `src/themes.css`: dark theme variables and system/explicit appearance rules. Keep both dark
   palette declarations synchronized when changing colors.
@@ -59,15 +61,24 @@ part of the project.
   ends with 75 hours. Preserve its month-by-month regression coverage.
 - Monthly closing balance is opening balance + monthly accrual - PTO hours used. Carry it into the
   next month, and display negative balances rather than clamping them to zero.
+- Accrual may vary by month with the optional shared hire date and service schedule. Mercer staff
+  presets convert annual days to monthly hours using the plan's workday length. Retain precision
+  internally; display two decimals. Custom schedules use monthly hours directly.
+- The policy does not resolve the final “Over 10” threshold or anniversary-month timing. Keep both
+  choices explicit and initially unset. Do not silently turn a planning assumption into policy.
 - PTO supports fractional hours. Paid holidays consume no PTO. Range entry skips weekends and
   preserves existing holidays; an explicit individual edit can convert a holiday to PTO.
-- Fiscal plans are independent. New years use default settings with no entries. Do not assume
-  automatic year-to-year carryover or generate an employer's holiday calendar without a request.
+- Fiscal opening balances and entries are independent; employment rules are shared across years. New
+  years use default plan settings with no entries. Do not assume automatic year-to-year carryover or
+  generate an employer's holiday calendar without a request.
 - Dates are local calendar dates stored as `YYYY-MM-DD`. Preserve the local-noon parsing and date
   helpers; UTC conversion can move an entry to another calendar day.
 - Browser plans use `absence-planner-v1`; theme preference uses `absence-theme`. Validate stored
   plans before use, preserve invalid stored data for recovery, and handle unavailable storage. Do
   not silently change storage formats or discard saved plans.
+- The optional top-level `employment` field extends the existing saved format. Missing data means
+  fixed monthly rates; invalid service rules must not overwrite stored data. See
+  [service-based accrual](README.md#service-based-accrual) for policy scope and calculation limits.
 
 ## Interface and themes
 

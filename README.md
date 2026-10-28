@@ -1,6 +1,8 @@
 # Absence
 
-A Svelte 5 PTO planner with a July to June fiscal calendar. The initial FY27 plan reproduces the supplied spreadsheet: 91 opening hours, 12 accrued hours per month, 160 planned PTO hours, and 75 hours remaining at year-end.
+A Svelte 5 PTO planner with a July to June fiscal calendar. The initial FY27 plan reproduces the
+supplied spreadsheet: 91 opening hours, 12 accrued hours per month, 160 planned PTO hours, and 75
+hours remaining at year-end.
 
 ## Run locally
 
@@ -11,17 +13,64 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Use `npm run build` to produce a static site in `dist`, and `npm run preview` to preview that build.
+Open the local URL printed by Vite. Use `npm run build` to produce a static site in `dist`, and
+`npm run preview` to preview that build.
 
 ## Planning
 
-- Select a weekday to add, edit, move, or remove an entry. Entries support partial-day hours and notes.
-- Use **Plan time off** for a date range. Weekends and existing holidays are skipped for PTO. Editing a holiday directly can convert it to PTO.
-- Mark paid holidays separately. They do not reduce the PTO balance. FY27 holidays are copied from the screenshot; their descriptive names are inferred and editable.
-- Use the settings button for opening balance, monthly accrual, and workday hours. Each month closes at `opening + accrual - PTO`, then carries that balance into the next month. Negative balances remain visible.
-- Choose **System**, **Light**, or **Dark** from the theme control in the header. System follows your device's appearance, including changes while the app is open. Explicit preferences are saved separately from your plan and synchronized between browser tabs.
-- Use the year arrows to switch between independent fiscal plans. New years start with the same default settings and no entries. Opening balances do not automatically roll between fiscal years, and holidays are not automatically generated.
-- Plans save in this browser's local storage. **Export plan** downloads all fiscal plans as a JSON backup. There is currently no import interface, account, server storage, cross-device sync, or Google Sheets integration. Clearing browser data removes locally saved plans.
+- Select a weekday to add, edit, move, or remove an entry. Entries support partial-day hours and
+  notes.
+- Use **Plan time off** for a date range. Weekends and existing holidays are skipped for PTO.
+  Editing a holiday directly can convert it to PTO.
+- Mark paid holidays separately. They do not reduce the PTO balance. FY27 holidays are copied from
+  the screenshot; their descriptive names are inferred and editable.
+- Use the settings button for opening balance, monthly accrual, and workday hours. Each month closes
+  at `opening + accrual - PTO`, then carries that balance into the next month. Negative balances
+  remain visible.
+- Enable **Use service-based accrual** in settings to enter a hire month/year and choose a Mercer
+  staff schedule or custom monthly-hour levels. Settings show current completed service and the
+  calendar month/year when each level takes effect. The calendar's **EARN** column and annual earned
+  total use the applicable rate for each month.
+- Service rules apply across all fiscal plans; opening balances and PTO entries remain separate.
+  Disabling service-based accrual restores each plan's fixed monthly rate. Existing saved plans
+  continue to work without a hire date.
+- Choose **System**, **Light**, or **Dark** from the theme control in the header. System follows
+  your device's appearance, including changes while the app is open. Explicit preferences are saved
+  separately from your plan and synchronized between browser tabs.
+- Use the year arrows to switch between independent fiscal plans. New years start with the same
+  default settings and no entries. Opening balances do not automatically roll between fiscal years,
+  and holidays are not automatically generated.
+- Plans save in this browser's local storage. **Export plan** downloads all fiscal plans as a JSON
+  backup. There is currently no import interface, account, server storage, cross-device sync, or
+  Google Sheets integration. Clearing browser data removes locally saved plans.
+
+## Service-based accrual
+
+The
+[Mercer personal leave policy](https://policies.mercer.edu/personal-leave-vacation-and-sick-leave/),
+effective July 1, 2023, provides these annual staff allowances:
+
+| Service level     | Exempt staff | Non-exempt staff |
+| ----------------- | ------------ | ---------------- |
+| 0 through 3 years | 12 days      | 10 days          |
+| 4 through 6 years | 15 days      | 12 days          |
+| 7 through 9 years | 18 days      | 15 days          |
+| “Over 10” years   | 22 days      | 18 days          |
+
+The page leaves the exact “Over 10” threshold and anniversary-month timing unresolved. Select the
+10th or 11th anniversary and whether higher rates begin in that month or the following month. These
+choices start unset and are planning assumptions until confirmed by Payroll. Custom schedules accept
+explicit completed-year thresholds and monthly hours.
+
+Full-time staff presets calculate monthly hours as `annual days × workday hours ÷ 12`, retaining
+precision internally and displaying two decimal places. Months before hire earn zero. The model
+assumes full eligible months, starts the initial rate in the hire month, and does not model the
+policy's pay-status eligibility minimum, payroll rounding, year-end balance cap, or faculty annual
+grants.
+
+The optional employment schedule is stored alongside the existing plans under `absence-planner-v1`
+and included in JSON exports. Missing employment data retains fixed-rate behavior. Invalid schedules
+are rejected without overwriting saved data.
 
 ## Verification
 
@@ -33,7 +82,10 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The calculation tests compare all twelve FY27 month-end balances with the screenshot, including leap-year alignment, date ranges, partial days, holiday exclusions, and negative balances. Browser tests exercise editing, persistence, range planning, settings, fiscal-year isolation, export, keyboard dismissal, and narrow-screen layout.
+The calculation tests compare all twelve FY27 month-end balances with the screenshot, including
+leap-year alignment, date ranges, partial days, holiday exclusions, and negative balances. Browser
+tests exercise editing, persistence, range planning, settings, fiscal-year isolation, export,
+keyboard dismissal, and narrow-screen layout.
 
 To use an installed Chrome executable instead of Playwright's Chromium:
 
@@ -41,4 +93,7 @@ To use an installed Chrome executable instead of Playwright's Chromium:
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:e2e
 ```
 
-Google Fonts supplies DM Sans and Manrope, with local fallback fonts when unavailable. No plan data is sent to a server. The dependency audit currently reports three low-severity development-tool advisories through the Svelte Vite plugin's `deepmerge` dependency, with no fix available. The production dependency audit is clean.
+Google Fonts supplies DM Sans and Manrope, with local fallback fonts when unavailable. No plan data
+is sent to a server. The dependency audit currently reports three low-severity development-tool
+advisories through the Svelte Vite plugin's `deepmerge` dependency, with no fix available. The
+production dependency audit is clean.
