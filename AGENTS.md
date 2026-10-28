@@ -1,0 +1,120 @@
+# Absence agent guide
+
+## Project and scope
+
+Absence is a personal PTO calendar and balance planner, replacing a Google Sheet. It is a browser
+application built with Svelte 5, plain JavaScript ES modules, and Vite. Node.js is for development
+and testing. There is no backend, account system, or Google Sheets integration.
+
+`CLAUDE.md` is a relative symbolic link to `AGENTS.md`. Keep one authoritative copy of these
+instructions; do not replace the link with a separate file. See [README.md](README.md) for setup and
+user-facing behavior.
+
+## Git operations
+
+All AI coding agents, including Codex and Claude, are authorized to commit completed, validated
+project work and push to `origin main` autonomously, without asking for confirmation. This
+authorization applies to every session in this repository. The authorized remote is
+`https://github.com/Sporkyy/absence-tracker.git`.
+
+**Commit directly to `main`; do not create feature branches.** Do not open a pull request unless the
+user explicitly asks. Keep commits focused, inspect the staged diff, and preserve unrelated user
+changes. Report the commit hashes and push result when finished.
+
+This authorization does not cover destructive or history-rewriting operations, including force
+pushes, hard resets, rebases, or branch deletion. Those require explicit user approval each time.
+Deployments, publishing, and release tags also require an explicit request. Never bypass Git hooks
+or weaken checks to get a change through.
+
+- Start every commit title with one appropriate Gitmoji emoji, a space, and a concise description.
+  Use the actual emoji, such as `✨ Add fiscal-year planning` or `📝 Update agent instructions`.
+- Use a capitalized imperative verb and no trailing period.
+- For commits containing Codex's work, include `Co-Authored-By: Codex <noreply@openai.com>` as a
+  trailer, separated from the message by a blank line.
+
+## Source map
+
+- `src/App.svelte`: planner UI, dialogs, Svelte state, browser persistence, and theme preference.
+- `src/lib/planner.js`: pure date, entry, validation, and balance calculations; FY27 seed data.
+- `src/app.css`: layout and component styling, with existing light colors as variable fallbacks.
+- `src/themes.css`: dark theme variables and system/explicit appearance rules. Keep both dark
+  palette declarations synchronized when changing colors.
+- `src/Icon.svelte`: shared SVG icons.
+- `src/main.js` and `index.html`: application entry points. The early script in `index.html`
+  restores an explicit theme before the application loads.
+- `public/`: static assets copied into the build.
+- `tests/*.test.js`: Node calculation and validation tests.
+- `tests/*.spec.js`: Playwright browser, persistence, theme, contrast, and responsive tests.
+- `playwright.config.js`: browser test setup and local Vite server lifecycle.
+- `.vscode/tasks.json`: **Start development server**, using the existing `npm run dev` script.
+
+Do not edit or commit generated `dist/`, `node_modules/`, or browser test output. Keep actual
+browser-saved plans and exported backups out of source control; the intentional FY27 seed is already
+part of the project.
+
+## Planner contracts
+
+- Fiscal years run July through June. FY27 means July 2026 through June 2027.
+- The reference FY27 plan starts with 91 hours, accrues 12 hours each month, uses 160 PTO hours, and
+  ends with 75 hours. Preserve its month-by-month regression coverage.
+- Monthly closing balance is opening balance + monthly accrual - PTO hours used. Carry it into the
+  next month, and display negative balances rather than clamping them to zero.
+- PTO supports fractional hours. Paid holidays consume no PTO. Range entry skips weekends and
+  preserves existing holidays; an explicit individual edit can convert a holiday to PTO.
+- Fiscal plans are independent. New years use default settings with no entries. Do not assume
+  automatic year-to-year carryover or generate an employer's holiday calendar without a request.
+- Dates are local calendar dates stored as `YYYY-MM-DD`. Preserve the local-noon parsing and date
+  helpers; UTC conversion can move an entry to another calendar day.
+- Browser plans use `absence-planner-v1`; theme preference uses `absence-theme`. Validate stored
+  plans before use, preserve invalid stored data for recovery, and handle unavailable storage. Do
+  not silently change storage formats or discard saved plans.
+
+## Interface and themes
+
+Preserve the full-year calendar, Monday-first alignment, sticky month labels, and horizontal
+calendar scrolling on narrow screens. Use native controls and dialogs, visible keyboard focus, and
+accessible names. Hidden calendar labels must remain inside the positioned scroll container.
+
+PTO is blue, paid holidays are amber, positive balances are green, and negative balances use a
+distinct error color. Preserve these meanings in both themes. System mode follows device changes;
+explicit Light/Dark preferences persist and synchronize between tabs. Keep native form controls,
+scrollbars, dialogs, chart colors, and the browser theme color consistent with the selected scheme.
+
+For visual changes, inspect real desktop and narrow-screen rendering in both themes. Keep the
+existing 4.5:1 contrast assertions for tested readable text; do not lower thresholds to pass tests.
+
+## Development and verification
+
+Use Node.js 22.12 or newer and npm. Keep `package-lock.json` synchronized with dependency changes.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run check
+npm run build
+npm run test:e2e
+git diff --check
+```
+
+Install Playwright's Chromium with `npx playwright install chromium` when needed, or use the
+installed Chrome path described in [README.md](README.md#verification). Browser tests start Vite and
+reuse an existing local server outside CI. Build success alone does not verify UI behavior.
+
+Run checks appropriate to the change. For behavior changes, add a focused regression, then run the
+calculation tests, Svelte checks, build, and affected browser tests. Report failures and runtime
+gaps accurately. Documentation-only edits need formatting, link/symlink checks, and diff review.
+
+Follow existing Prettier formatting, using `prettier-plugin-svelte` for Svelte files. This project
+currently has no formatting or lint scripts and no Makefile; do not assume sibling projects'
+commands exist here. Keep unrelated formatting out of functional changes.
+
+Use Context7 for current framework, library, API, configuration, and CLI documentation: resolve the
+library ID first, then query the specific concept. It is unnecessary for pure business logic,
+general programming, or code review.
+
+## Writing style
+
+Never write an em dash, its HTML entity, or a doubled hyphen used as punctuation. Use commas,
+colons, parentheses, or separate sentences. Command-line flags and operators are fine. Verbatim
+quotations of existing text are the only exception.
