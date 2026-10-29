@@ -1,7 +1,7 @@
 import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { projectYear, datesBetween } from "../src/lib/planner.js";
+import { projectYear, datesBetween, parseSaved } from "../src/lib/planner.js";
 import {
   monthlyAccrual,
   serviceAt,
@@ -28,14 +28,14 @@ test("completed service counts change in the hire month, including January bound
   assert.equal(serviceAt("2028-01", "2027-12"), null);
 });
 
-test("tier calendar dates are based on hire month and configurable effective timing", () => {
+test("tier calendar dates are based on hire month and fixed anniversary timing", () => {
   assert.equal(tierMonth(employment, 5), "2026-11");
   assert.equal(
     tierMonth(
       { ...employment, hireMonth: "2020-12", effective: "following" },
       5,
     ),
-    "2026-01",
+    "2025-12",
   );
   assert.equal(
     tierMonth({ ...employment, effective: "following" }, 0),
@@ -52,13 +52,13 @@ test("monthly rates change at the anniversary and remain zero before hire", () =
   assert.equal(monthlyAccrual(13, null, "2026-11"), 13);
 });
 
-test("following-month rules delay a higher rate across the calendar year", () => {
+test("legacy following-month choices cannot delay the anniversary increase", () => {
   const profile = {
     ...employment,
     hireMonth: "2021-12",
     effective: "following",
   };
-  assert.equal(monthlyAccrual(12, profile, "2026-12"), 12);
+  assert.equal(monthlyAccrual(12, profile, "2026-12"), 14);
   assert.equal(monthlyAccrual(12, profile, "2027-01"), 14);
 });
 
@@ -121,7 +121,7 @@ test("employment validation rejects invalid months, missing starting rates, and 
   );
 });
 
-test("Mercer staff allowances convert annual days into monthly hours at 0, 4, 7, and the chosen final year", () => {
+test("Mercer staff allowances convert annual days into monthly hours at 0, 4, 7, and the tenth anniversary", () => {
   const profile = {
     hireMonth: "2016-11",
     category: "exempt",
@@ -157,7 +157,7 @@ test("Mercer staff allowances convert annual days into monthly hours at 0, 4, 7,
   );
 });
 
-test("unresolved policy choices cannot become saved defaults", () => {
+test("invalid saved rules stay rejected and legacy choices adopt the fixed rules", () => {
   const profile = {
     hireMonth: "2016-11",
     category: "exempt",
@@ -191,8 +191,17 @@ test("unresolved policy choices cannot become saved defaults", () => {
       { ...profile, effective: "following", finalTierYears: 11 },
       "2026-11",
     ),
-    12,
+    (22 * 8) / 12,
   );
+  const saved = {
+    year: 2027,
+    plans: { 2027: createPlan(2027) },
+    employment: { ...profile, effective: "following", finalTierYears: 11 },
+  };
+  const restored = parseSaved(JSON.stringify(saved));
+  assert.equal(restored.employment.effective, "anniversary");
+  assert.equal(restored.employment.finalTierYears, 10);
+  assert.deepEqual(restored.plans, saved.plans);
 });
 
 test("spending an exact annual allowance does not create a floating-point overdraft", () => {
@@ -207,4 +216,39 @@ test("spending an exact annual allowance does not create a floating-point overdr
     plan.entries[date] = { type: "pto", hours: 8, note: "" };
   assert.equal(Object.keys(plan.entries).length, 22);
   assert.equal(projectYear(plan, profile)[11].closing, 0);
+});
+
+test("FY2019 spreadsheet locks the tenth-anniversary increase into January", () => {
+  const profile = {
+    hireMonth: "2009-01",
+    category: "nonexempt",
+    effective: "following",
+    finalTierYears: 11,
+  };
+  const plan = {
+    year: 2019,
+    opening: 117,
+    accrual: 10,
+    dayHours: 8,
+    entries: {},
+  };
+  for (const [start, end] of [
+    ["2018-09-04", "2018-09-07"],
+    ["2018-11-26", "2018-11-30"],
+    ["2019-01-02", "2019-01-04"],
+    ["2019-05-28", "2019-05-31"],
+    ["2019-06-24", "2019-06-28"],
+  ]) {
+    for (const key of datesBetween(start, end))
+      plan.entries[key] = { type: "pto", hours: 8, note: "" };
+  }
+  const months = projectYear(plan, profile);
+  assert.deepEqual(
+    months.map((m) => m.accrual),
+    [10, 10, 10, 10, 10, 10, 12, 12, 12, 12, 12, 12],
+  );
+  assert.deepEqual(
+    months.map((m) => m.closing),
+    [127, 137, 115, 125, 95, 105, 93, 105, 117, 129, 109, 81],
+  );
 });

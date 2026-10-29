@@ -1,4 +1,8 @@
-import { monthlyAccrual, validateEmployment } from "./accrual.js";
+import {
+  monthlyAccrual,
+  validateEmployment,
+  normalizeEmployment,
+} from "./accrual.js";
 
 export const STORAGE_KEY = "absence-planner-v1";
 export const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
@@ -244,6 +248,6 @@ export function parseSaved(text) {
   return {
     year: data.year,
     plans: data.plans,
-    employment: data.employment ?? null,
+    employment: normalizeEmployment(data.employment),
   };
 }

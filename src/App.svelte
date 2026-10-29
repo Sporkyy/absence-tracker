@@ -2,7 +2,11 @@
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
   import AccrualSettings from "./AccrualSettings.svelte";
-  import { validateEmployment, formatMonth } from "./lib/accrual.js";
+  import {
+    validateEmployment,
+    formatMonth,
+    normalizeEmployment,
+  } from "./lib/accrual.js";
   import {
     STORAGE_KEY,
     weekdays,
@@ -263,13 +267,13 @@
     }
     if (!validateEmployment(employmentDraft)) {
       settingsError =
-        "Complete the hire month, timing choices, and service levels. Custom levels must start at year 0 and increase without duplicates.";
+        "Complete the hire month and service levels. Custom levels must start at year 0 and increase without duplicates.";
       return;
     }
     plans[year] = { ...plan, opening, accrual, dayHours };
-    employment = employmentDraft
-      ? JSON.parse(JSON.stringify(employmentDraft))
-      : null;
+    employment = normalizeEmployment(
+      employmentDraft ? JSON.parse(JSON.stringify(employmentDraft)) : null,
+    );
     status = "Plan settings updated.";
     settings.close();
   }
@@ -444,9 +448,7 @@
   {#if employment}<p class="service-plan-note">
       <Icon name="calendar" size={14} /> Service-based accrual · Hired {formatMonth(
         employment.hireMonth,
-      )} · Rate changes {employment.effective === "anniversary"
-        ? "in the anniversary month"
-        : "the month after your anniversary"}
+      )} · Rate changes in the anniversary month
     </p>{/if}
 
   <section class="planner" aria-labelledby="planner-title">

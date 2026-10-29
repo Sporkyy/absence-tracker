@@ -34,7 +34,6 @@ test("hire month drives service counts, monthly earnings, and fiscal-year projec
   await expect(settings.locator(".tenure-summary")).toContainText(
     "4 years, 11 months",
   );
-  await settings.getByLabel("Higher rates begin").selectOption("anniversary");
   await settings.getByRole("button", { name: "Add service level" }).click();
   await settings.getByLabel("Level 2 years of service").fill("5");
   await settings.getByLabel("Level 2 monthly hours").fill("14");
@@ -87,7 +86,7 @@ test("hire month drives service counts, monthly earnings, and fiscal-year projec
   await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
 });
 
-test("policy schedules require explicit unresolved choices and render in both themes on mobile", async ({
+test("policy schedules use fixed rules and render in both themes on mobile", async ({
   page,
 }, testInfo) => {
   const errors = [];
@@ -107,14 +106,13 @@ test("policy schedules require explicit unresolved choices and render in both th
   await settings
     .getByRole("combobox", { name: "Accrual schedule", exact: true })
     .selectOption("exempt");
-  await expect(settings.getByLabel("Higher rates begin")).toHaveValue("");
-  await expect(settings.getByLabel("Final service level begins")).toHaveValue(
-    "",
+  await expect(settings.getByRole("combobox")).toHaveCount(1);
+  await expect(settings).toContainText(
+    "Higher rates begin: In the anniversary month.",
   );
-  await settings.getByRole("button", { name: "Save settings" }).click();
-  await expect(settings).toBeVisible();
-  await settings.getByLabel("Higher rates begin").selectOption("anniversary");
-  await settings.getByLabel("Final service level begins").selectOption("10");
+  await expect(settings).toContainText(
+    "Final service level begins: At the 10th anniversary.",
+  );
   await expect(
     settings.locator(".service-table tbody tr").last(),
   ).toContainText("22 days / year");
@@ -147,10 +145,8 @@ test("policy schedules require explicit unresolved choices and render in both th
   await page
     .getByRole("button", { name: "Plan settings", exact: true })
     .click();
-  await settings.getByLabel("Final service level begins").selectOption("11");
-  await settings.getByLabel("Higher rates begin").selectOption("following");
   await expect(settings.locator(".milestone-month").last()).toHaveText(
-    "December 2027",
+    "November 2026",
   );
   await settings.locator(".service-table").scrollIntoViewIfNeeded();
   await page.screenshot({
@@ -163,6 +159,49 @@ test("policy schedules require explicit unresolved choices and render in both th
     ),
   ).toBe(true);
   await settings.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("96.33hrs");
   expect(errors).toEqual([]);
+});
+
+test("saved and imported legacy boundaries adopt the confirmed fixed settings", async ({
+  page,
+}) => {
+  const plan = createPlan(2027);
+  const legacy = {
+    year: 2027,
+    plans: { 2027: plan },
+    employment: {
+      hireMonth: "2016-11",
+      category: "exempt",
+      effective: "following",
+      finalTierYears: 11,
+    },
+  };
+  await page.addInitScript((saved) => {
+    if (!localStorage.getItem("absence-planner-v1"))
+      localStorage.setItem("absence-planner-v1", JSON.stringify(saved));
+  }, legacy);
+  await page.goto("/");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("96.33hrs");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem("absence-planner-v1")).employment,
+      ),
+    )
+    .toMatchObject({ effective: "anniversary", finalTierYears: 10 });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByLabel("Import plan backup").setInputFiles({
+    name: "legacy.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  const settings = await openServiceSettings(page);
+  await expect(settings.getByRole("combobox")).toHaveCount(1);
+  await expect(settings.locator(".milestone-month").last()).toHaveText(
+    "November 2026",
+  );
+  await settings.getByRole("button", { name: "Save settings" }).click();
+  await page.reload();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("96.33hrs");
 });

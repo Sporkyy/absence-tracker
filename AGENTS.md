@@ -64,8 +64,9 @@ part of the project.
 - Accrual may vary by month with the optional shared hire date and service schedule. Mercer staff
   presets convert annual days to monthly hours using the plan's workday length. Retain precision
   internally; display two decimals. Custom schedules use monthly hours directly.
-- The policy does not resolve the final “Over 10” threshold or anniversary-month timing. Keep both
-  choices explicit and initially unset. Do not silently turn a planning assumption into policy.
+- Service rate increases apply in the anniversary month. Mercer staff schedules reach the final
+  service level at the 10th anniversary. The user confirmed both using their FY2019 spreadsheet;
+  show these rules as fixed information, with no editable timing or final-boundary controls.
 - PTO supports fractional hours. Paid holidays consume no PTO. Range entry skips weekends and
   preserves existing holidays; an explicit individual edit can convert a holiday to PTO.
 - Fiscal opening balances and entries are independent; employment rules are shared across years. New

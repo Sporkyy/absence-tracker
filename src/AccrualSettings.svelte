@@ -31,8 +31,8 @@
       ? {
           hireMonth: "",
           category: "custom",
-          effective: "",
-          finalTierYears: "",
+          effective: "anniversary",
+          finalTierYears: 10,
           tiers: [{ years: 0, hours: flatRate }],
         }
       : null;
@@ -84,35 +84,14 @@
         <option value="nonexempt">Mercer full-time non-exempt staff</option>
       </select></label
     >
-    <label
-      >Higher rates begin<select
-        bind:value={employment.effective}
-        required
-        aria-describedby="policy-boundaries"
-      >
-        <option value="" disabled>Choose an effective-month rule</option>
-        <option value="anniversary">In the anniversary month</option>
-        <option value="following">In the following month</option>
-      </select></label
-    >
-    {#if employment.category !== "custom"}
-      <label
-        >Final service level begins<select
-          bind:value={employment.finalTierYears}
-          required
-          aria-describedby="policy-boundaries"
-        >
-          <option value="" disabled>Choose the “Over 10” boundary</option>
-          <option value={10}>At the 10th anniversary</option>
-          <option value={11}>At the 11th anniversary</option>
-        </select></label
-      >
-    {/if}
-    <p class="form-help" id="policy-boundaries">
-      The policy does not specify the anniversary-month timing or resolve the
-      final “Over 10” boundary. These choices are planning assumptions until
-      Payroll confirms them.
+    <p class="form-help">
+      Higher rates begin: <strong>In the anniversary month</strong>.
     </p>
+    {#if employment.category !== "custom"}
+      <p class="form-help">
+        Final service level begins: <strong>At the 10th anniversary</strong>.
+      </p>
+    {/if}
     <div class="service-table-wrap">
       <table class="service-table">
         <caption>Service milestones</caption>

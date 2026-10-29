@@ -27,14 +27,7 @@ export function serviceAt(hireMonth, month) {
 export function tierMonth(employment, years) {
   const hire = monthNumber(employment?.hireMonth);
   if (hire === null || !Number.isInteger(years) || years < 0) return "";
-  // The policy's unresolved timing applies to rate increases, not the hire month
-  if (years > 0 && !["anniversary", "following"].includes(employment.effective))
-    return "";
-  return monthKey(
-    hire +
-      years * 12 +
-      (years > 0 && employment.effective === "following" ? 1 : 0),
-  );
+  return monthKey(hire + years * 12);
 }
 
 export function accrualTiers(employment, dayHours = 8) {
@@ -42,7 +35,7 @@ export function accrualTiers(employment, dayHours = 8) {
   if (category === "custom") return employment?.tiers ?? [];
   const annualDays =
     category === "exempt" ? [12, 15, 18, 22] : [10, 12, 15, 18];
-  return [0, 4, 7, employment.finalTierYears].map((years, index) => ({
+  return [0, 4, 7, 10].map((years, index) => ({
     years,
     annualDays: annualDays[index],
     hours: (annualDays[index] * dayHours) / 12,
@@ -87,4 +80,15 @@ export function validateEmployment(employment) {
       Number.isFinite(tier.hours) &&
       tier.hours >= 0,
   );
+}
+
+// Keep the existing storage shape while applying the confirmed service rules.
+export function normalizeEmployment(employment) {
+  return employment == null
+    ? null
+    : {
+        ...employment,
+        effective: "anniversary",
+        finalTierYears: 10,
+      };
 }

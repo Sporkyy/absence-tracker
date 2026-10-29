@@ -68,10 +68,12 @@ effective July 1, 2023, provides these annual staff allowances:
 | 7 through 9 years | 18 days      | 15 days          |
 | “Over 10” years   | 22 days      | 18 days          |
 
-The page leaves the exact “Over 10” threshold and anniversary-month timing unresolved. Select the
-10th or 11th anniversary and whether higher rates begin in that month or the following month. These
-choices start unset and are planning assumptions until confirmed by Payroll. Custom schedules accept
-explicit completed-year thresholds and monthly hours.
+Higher rates begin in the anniversary month, and the final Mercer staff service level begins at the
+10th anniversary. These rules are fixed, confirmed by the user's FY2019 spreadsheet, which increases
+monthly accrual from 10 to 12 hours in January. Custom schedules still accept editable completed-year
+thresholds and monthly hours, with increases effective in the anniversary month. Existing saved
+schedules and imported backups adopt the confirmed timing and 10-year Mercer boundary when loaded;
+other plan data and custom service levels are preserved.
 
 Full-time staff presets calculate monthly hours as `annual days × workday hours ÷ 12`, retaining
 precision internally and displaying two decimal places. Months before hire earn zero. The model
