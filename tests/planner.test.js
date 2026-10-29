@@ -6,6 +6,7 @@ import {
   datesBetween,
   updateEntries,
   validatePlan,
+  parseSaved,
 } from "../src/lib/planner.js";
 
 test("FY27 reproduces the screenshot balances and PTO totals", () => {
@@ -69,4 +70,25 @@ test("stored plans are validated before use", () => {
     }),
     false,
   );
+});
+
+test("saved data and backups parse only when every plan is valid", () => {
+  const plans = { 2027: createPlan(2027), 2028: createPlan(2028) };
+  // Plans saved before service-based accrual have no employment field
+  assert.deepEqual(parseSaved(JSON.stringify({ year: 2028, plans })), {
+    year: 2028,
+    plans,
+    employment: null,
+  });
+  for (const text of [
+    "not json",
+    "null",
+    "[]",
+    JSON.stringify({ year: "2027", plans }),
+    JSON.stringify({ year: 2029, plans }),
+    JSON.stringify({ year: 2027, plans: [createPlan(2027)] }),
+    JSON.stringify({ year: 2027, plans: { 2028: createPlan(2027) } }),
+    JSON.stringify({ year: 2027, plans, employment: { hireMonth: "2020" } }),
+  ])
+    assert.equal(parseSaved(text), null, text);
 });

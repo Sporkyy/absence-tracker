@@ -5,6 +5,7 @@
     arrow: "M7 17 17 7M7 7h10v10",
     chevron: "m9 5 7 7-7 7",
     download: "M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5",
+    upload: "M12 15V3M7 8l5-5 5 5M5 16v5h14v-5",
     settings: "M4 7h16M4 17h16M8 4v6m8 4v6",
     calendar: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2",
     leaf: "M20 4C8 2 2 8 6 16c8 4 14-2 14-12ZM4 20 15 9",

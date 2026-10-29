@@ -11,7 +11,7 @@
     fiscalBounds,
     datesBetween,
     updateEntries,
-    validatePlan,
+    parseSaved,
     formatDate,
     dateKey,
   } from "./lib/planner.js";
@@ -20,6 +20,10 @@
   let year = $state(2027);
   let ready = $state(false);
   let storageError = $state("");
+  // Stored text that failed validation, kept so it can be downloaded for recovery
+  let unreadable = $state("");
+  let importError = $state("");
+  let importInput;
   let status = $state("");
   let theme = $state(document.documentElement.dataset.theme || "system");
   let systemDark = $state(
@@ -81,11 +85,29 @@
           : "system";
       }
     };
+    // Adopt plans saved in another tab so this tab's next save cannot discard them
+    const syncPlans = (event) => {
+      if (
+        !ready ||
+        event.storageArea !== localStorage ||
+        event.key !== STORAGE_KEY ||
+        !event.newValue
+      )
+        return;
+      const data = parseSaved(event.newValue);
+      if (!data) return;
+      plans = data.plans;
+      year = data.year;
+      employment = data.employment;
+      status = "Plan updated from another tab.";
+    };
     media.addEventListener("change", followSystem);
     window.addEventListener("storage", syncTheme);
+    window.addEventListener("storage", syncPlans);
     return () => {
       media.removeEventListener("change", followSystem);
       window.removeEventListener("storage", syncTheme);
+      window.removeEventListener("storage", syncPlans);
     };
   });
 
@@ -109,31 +131,25 @@
   }
 
   onMount(() => {
+    let stored;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const data = JSON.parse(stored);
-        if (
-          !data ||
-          !Number.isInteger(data.year) ||
-          !data.plans ||
-          !validateEmployment(data.employment) ||
-          Array.isArray(data.plans) ||
-          !Object.values(data.plans).every(validatePlan) ||
-          !Object.entries(data.plans).every(
-            ([key, value]) => Number(key) === value.year,
-          ) ||
-          !data.plans[data.year]
-        )
-          throw new Error("Invalid saved data");
-        plans = data.plans;
-        year = data.year;
-        employment = data.employment ?? null;
-      }
+      stored = localStorage.getItem(STORAGE_KEY);
     } catch {
       storageError =
-        "Saved data could not be loaded. The example plan is shown. Export a backup before making changes.";
+        "Browser storage is unavailable, so changes last only for this visit. Export a backup to keep them.";
       return;
+    }
+    if (stored) {
+      const data = parseSaved(stored);
+      if (!data) {
+        unreadable = stored;
+        storageError =
+          "Saved data could not be loaded, so it has been left untouched and changes are not being saved. The example plan is shown.";
+        return;
+      }
+      plans = data.plans;
+      year = data.year;
+      employment = data.employment;
     }
     ready = true;
   });
@@ -257,18 +273,55 @@
     settings.close();
   }
 
-  function exportPlan() {
+  function download(text, filename) {
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify({ year, plans, employment }, null, 2)], {
-        type: "application/json",
-      }),
+      new Blob([text], { type: "application/json" }),
     );
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `absence-fy${year}.json`;
+    anchor.download = filename;
     anchor.click();
-    URL.revokeObjectURL(url);
+    // Revoking during the click can cancel the download in some browsers
+    setTimeout(() => URL.revokeObjectURL(url));
+  }
+
+  function exportPlan() {
+    download(
+      JSON.stringify({ year, plans, employment }, null, 2),
+      `absence-fy${year}.json`,
+    );
     status = "Plan exported as a JSON backup.";
+  }
+
+  function downloadUnreadable() {
+    download(unreadable, "absence-unreadable-saved-data.json");
+    status = "Unreadable saved data downloaded.";
+  }
+
+  async function importPlan(event) {
+    const file = event.currentTarget.files[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    importError = "";
+    const data = parseSaved(await file.text());
+    if (!data) {
+      importError = `${file.name} is not a valid Absence backup. Your plans have not changed.`;
+      return;
+    }
+    const count = Object.keys(data.plans).length;
+    if (
+      !confirm(
+        `Replace all fiscal plans in this browser with the ${count} ${count === 1 ? "plan" : "plans"} in ${file.name}?${unreadable ? " The saved data that could not be loaded will be overwritten." : ""}`,
+      )
+    )
+      return;
+    plans = data.plans;
+    year = data.year;
+    employment = data.employment;
+    unreadable = "";
+    storageError = "";
+    ready = true;
+    status = `Imported ${count} ${count === 1 ? "plan" : "plans"} from ${file.name}.`;
   }
 </script>
 
@@ -310,7 +363,14 @@
 
 <main>
   {#if themeError}<div class="notice" role="status">{themeError}</div>{/if}
-  {#if storageError}<div class="notice" role="alert">{storageError}</div>{/if}
+  {#if storageError}<div class="notice" role="alert">
+      {storageError}
+      {#if unreadable}Download it to recover your plans, or import a backup.
+        <button class="text-button" onclick={downloadUnreadable}
+          ><Icon name="download" size={14} /> Download saved data</button
+        >{/if}
+    </div>{/if}
+  {#if importError}<div class="notice" role="alert">{importError}</div>{/if}
   <section class="intro" aria-labelledby="page-title">
     <div>
       <div class="eyebrow">
@@ -561,7 +621,16 @@
     <div>
       <span>Stored in this browser</span><button
         class="text-button"
-        onclick={exportPlan}
+        onclick={() => importInput.click()}
+        ><Icon name="upload" size={14} /> Import plan</button
+      ><input
+        bind:this={importInput}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Import plan backup"
+        hidden
+        onchange={importPlan}
+      /><button class="text-button" onclick={exportPlan}
         ><Icon name="download" size={14} /> Export plan</button
       >
     </div>
@@ -677,7 +746,7 @@
       >Opening balance in July (hours)<input
         type="number"
         min="0"
-        step="0.25"
+        step="any"
         required
         bind:value={opening}
       /></label
@@ -686,7 +755,7 @@
       >Monthly accrual (hours)<input
         type="number"
         min="0"
-        step="0.25"
+        step="any"
         required
         bind:value={accrual}
       /></label

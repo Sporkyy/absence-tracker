@@ -780,6 +780,13 @@ h2 {
   font-size: 12px;
   margin-bottom: 20px;
 }
+.notice .text-button {
+  padding: 0;
+  margin-left: 6px;
+  font-size: inherit;
+  color: inherit;
+  text-decoration: underline;
+}
 .sr-only {
   position: absolute;
   width: 1px;

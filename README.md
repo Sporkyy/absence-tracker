@@ -41,8 +41,12 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
   default settings and no entries. Opening balances do not automatically roll between fiscal years,
   and holidays are not automatically generated.
 - Plans save in this browser's local storage. **Export plan** downloads all fiscal plans as a JSON
-  backup. There is currently no import interface, account, server storage, cross-device sync, or
-  Google Sheets integration. Clearing browser data removes locally saved plans.
+  backup, and **Import plan** restores one after validating it and asking before replacing every
+  saved plan. Changes saved in one tab appear in other open tabs, so a stale tab cannot overwrite
+  them. There is no account, server storage, cross-device sync, or Google Sheets integration.
+  Clearing browser data removes locally saved plans.
+- If saved data cannot be read, it is left untouched, changes are not saved, and the notice offers
+  **Download saved data** so the original text can be recovered before importing a backup.
 
 ## Service-based accrual
 
@@ -85,7 +89,7 @@ npm run test:e2e
 The calculation tests compare all twelve FY27 month-end balances with the screenshot, including
 leap-year alignment, date ranges, partial days, holiday exclusions, and negative balances. Browser
 tests exercise editing, persistence, range planning, settings, fiscal-year isolation, export,
-keyboard dismissal, and narrow-screen layout.
+import, unreadable-data recovery, cross-tab saves, keyboard dismissal, and narrow-screen layout.
 
 To use an installed Chrome executable instead of Playwright's Chromium:
 

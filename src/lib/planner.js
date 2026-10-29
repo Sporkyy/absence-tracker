@@ -1,4 +1,4 @@
-import { monthlyAccrual } from "./accrual.js";
+import { monthlyAccrual, validateEmployment } from "./accrual.js";
 
 export const STORAGE_KEY = "absence-planner-v1";
 export const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
@@ -177,4 +177,34 @@ export function validatePlan(plan) {
       typeof entry.note === "string"
     );
   });
+}
+
+// Read browser storage or an exported backup; null means the text is unusable.
+export function parseSaved(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !Number.isInteger(data.year) ||
+    !data.plans ||
+    typeof data.plans !== "object" ||
+    Array.isArray(data.plans) ||
+    !validateEmployment(data.employment) ||
+    !Object.values(data.plans).every(validatePlan) ||
+    !Object.entries(data.plans).every(
+      ([key, value]) => Number(key) === value.year,
+    ) ||
+    !data.plans[data.year]
+  )
+    return null;
+  return {
+    year: data.year,
+    plans: data.plans,
+    employment: data.employment ?? null,
+  };
 }

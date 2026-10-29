@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { createPlan, STORAGE_KEY } from "../src/lib/planner.js";
 
@@ -20,6 +21,95 @@ test("invalid saved state shows a recovery notice without overwriting it", async
   expect(
     await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY),
   ).toBe(saved);
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download saved data" }).click();
+  const download = await downloadEvent;
+  expect(await readFile(await download.path(), "utf8")).toBe(saved);
+});
+
+test("importing a backup validates it, asks first, and replaces saved plans", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem(key, value);
+        sessionStorage.setItem("seeded", "yes");
+      }
+    },
+    { key: STORAGE_KEY, value: "{" },
+  );
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(
+    "Saved data could not be loaded",
+  );
+  const input = page.getByLabel("Import plan backup");
+  await input.setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ year: 2027, plans: {} })),
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "broken.json is not a valid" }),
+  ).toBeVisible();
+  const plan = createPlan(2028);
+  plan.opening = 40;
+  plan.entries["2027-07-01"] = { type: "pto", hours: 8, note: "" };
+  const backup = {
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ year: 2028, plans: { 2028: plan } })),
+  };
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await input.setInputFiles(backup);
+  await expect(page.locator(".year-tag")).toHaveText("FY27");
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("will be overwritten");
+    dialog.accept();
+  });
+  await input.setInputFiles(backup);
+  await expect(page.locator(".year-tag")).toHaveText("FY28");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("176hrs");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("176hrs");
+});
+
+test("plans saved in another tab are adopted instead of overwritten", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const second = await context.newPage();
+  await second.goto("/");
+  await page
+    .getByRole("button", { name: "July 2, 2026, no time off", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Save time off" }).click();
+  await expect(second.locator(".remaining .stat-value")).toHaveText("67hrs");
+  await second
+    .getByRole("button", { name: "July 1, 2026, no time off", exact: true })
+    .click();
+  await second.getByRole("button", { name: "Save time off" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("59hrs");
+  await page.reload();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("59hrs");
+  await second.close();
+});
+
+test("settings accept balances that are not quarter-hour multiples", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Plan settings", exact: true })
+    .click();
+  await page.getByLabel("Opening balance in July (hours)").fill("45.33");
+  await page.getByLabel("Monthly accrual (hours)").fill("6.67");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  // 45.33 + 12 × 6.67 − 160
+  await expect(page.locator(".remaining .stat-value")).toHaveText("-34.63hrs");
 });
 
 test("screenshot plan renders, edits propagate, and changes survive reload", async ({
