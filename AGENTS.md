@@ -69,8 +69,8 @@ part of the project.
 - PTO supports fractional hours. Paid holidays consume no PTO. Range entry skips weekends and
   preserves existing holidays; an explicit individual edit can convert a holiday to PTO.
 - Fiscal opening balances and entries are independent; employment rules are shared across years. New
-  years use default plan settings with no entries. Do not assume automatic year-to-year carryover or
-  generate an employer's holiday calendar without a request.
+  years use default accrual/workday settings, a null opening balance requiring user entry, and
+  prefilled Mercer holidays. Preserve saved years. Do not assume automatic year-to-year carryover.
 - Dates are local calendar dates stored as `YYYY-MM-DD`. Preserve the local-noon parsing and date
   helpers; UTC conversion can move an entry to another calendar day.
 - Browser plans use `absence-planner-v1`; theme preference uses `absence-theme`. Validate stored

@@ -1,3 +1,4 @@
+import { createReferencePlan } from "./reference-plan.js";
 import { test, expect } from "@playwright/test";
 
 const background = (page) => page.locator("html");
@@ -162,6 +163,21 @@ test("theme changes still apply when storage is blocked", async ({ page }) => {
       .getByRole("status")
       .filter({ hasText: "Your theme changed for this visit" }),
   ).toBeVisible();
-  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("Pending");
   expect(errors).toEqual([]);
+});
+
+// Exercise existing behavior against an explicitly saved legacy plan.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((plan) => {
+    try {
+      if (!localStorage.getItem("absence-planner-v1"))
+        localStorage.setItem(
+          "absence-planner-v1",
+          JSON.stringify({ year: 2027, plans: { 2027: plan } }),
+        );
+    } catch {
+      /* Storage is deliberately blocked in one regression. */
+    }
+  }, createReferencePlan(2027));
 });

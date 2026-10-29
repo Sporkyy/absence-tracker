@@ -1,6 +1,7 @@
+import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { createPlan, STORAGE_KEY } from "../src/lib/planner.js";
+import { STORAGE_KEY } from "../src/lib/planner.js";
 
 async function openServiceSettings(page) {
   await page
@@ -91,6 +92,14 @@ test("policy schedules require explicit unresolved choices and render in both th
 }, testInfo) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(
+    (plan) =>
+      localStorage.setItem(
+        "absence-planner-v1",
+        JSON.stringify({ year: 2027, plans: { 2027: plan } }),
+      ),
+    createPlan(2027),
+  );
   await page.goto("/");
   await page.setViewportSize({ width: 390, height: 844 });
   const settings = await openServiceSettings(page);

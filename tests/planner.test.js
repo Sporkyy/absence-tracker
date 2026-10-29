@@ -1,7 +1,7 @@
+import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createPlan,
   projectYear,
   datesBetween,
   updateEntries,
@@ -51,9 +51,11 @@ test("calendar includes leap day and correctly aligns Monday first", () => {
   assert.equal(feb.days[28].key, "2028-02-29");
 });
 
-test("overdrawn balances stay visible and other fiscal years start empty", () => {
+test("overdrawn balances stay visible and other fiscal years have no personal PTO", () => {
   const plan = createPlan(2028);
-  assert.equal(Object.keys(plan.entries).length, 0);
+  assert.ok(
+    Object.values(plan.entries).every((entry) => entry.type === "holiday"),
+  );
   plan.opening = 0;
   plan.accrual = 0;
   plan.entries["2027-07-01"] = { type: "pto", hours: 8, note: "" };
@@ -62,7 +64,7 @@ test("overdrawn balances stay visible and other fiscal years start empty", () =>
 
 test("stored plans are validated before use", () => {
   assert.equal(validatePlan(createPlan(2027)), true);
-  assert.equal(validatePlan({ ...createPlan(2027), opening: null }), false);
+  assert.equal(validatePlan({ ...createPlan(2027), opening: "91" }), false);
   assert.equal(
     validatePlan({
       ...createPlan(2027),

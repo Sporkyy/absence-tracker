@@ -40,7 +40,7 @@
   let formNote = $state("");
   let formError = $state("");
   let editingKey = $state("");
-  let opening = $state(91);
+  let opening = $state(undefined);
   let accrual = $state(12);
   let dayHours = $state(8);
   let settingsError = $state("");
@@ -68,6 +68,7 @@
     Object.values(plan.entries).filter((entry) => entry.type === "holiday")
       .length,
   );
+  const balanceNumber = (n) => (plan.opening === null ? "Pending" : number(n));
   const number = (n) => Number(n.toFixed(2)).toLocaleString("en-US");
 
   onMount(() => {
@@ -144,7 +145,7 @@
       if (!data) {
         unreadable = stored;
         storageError =
-          "Saved data could not be loaded, so it has been left untouched and changes are not being saved. The example plan is shown.";
+          "Saved data could not be loaded, so it has been left untouched and changes are not being saved. A fresh plan is shown.";
         return;
       }
       plans = data.plans;
@@ -237,7 +238,7 @@
   }
 
   function openSettings() {
-    opening = plan.opening;
+    opening = plan.opening ?? undefined;
     accrual = plan.accrual;
     dayHours = plan.dayHours;
     employmentDraft = employment
@@ -384,13 +385,25 @@
     >
   </section>
 
+  {#if plan.opening === null}
+    <p class="balance-setup">
+      Start FY{String(year).slice(-2)} afresh. Enter your own starting balance.
+      <button class="text-button" onclick={openSettings}
+        >Set starting balance</button
+      >
+    </p>
+  {/if}
+
   <section class="summary" aria-label="Annual PTO summary">
     <article class="stat">
       <div class="stat-label">
         Opening balance <Icon name="calendar" size={16} />
       </div>
-      <div class="stat-value">{number(plan.opening)}<span>hrs</span></div>
-      <div class="stat-description">Carried into July {year - 1}</div>
+      <div class="stat-value">
+        {balanceNumber(plan.opening)}{#if plan.opening !== null}<span>hrs</span
+          >{/if}
+      </div>
+      <div class="stat-description">Starting balance for July {year - 1}</div>
     </article>
     <article class="stat">
       <div class="stat-label">
@@ -417,10 +430,12 @@
         Projected year-end <Icon name="leaf" size={17} />
       </div>
       <div class:negative={closing < 0} class="stat-value">
-        {number(closing)}<span>hrs</span>
+        {balanceNumber(closing)}{#if plan.opening !== null}<span>hrs</span>{/if}
       </div>
       <div class="stat-description">
-        {number(closing / plan.dayHours)} workdays left in your pocket
+        {plan.opening === null
+          ? "Enter your starting balance in settings"
+          : `${number(closing / plan.dayHours)} workdays left in your pocket`}
       </div>
       <span class="card-decoration" aria-hidden="true">✳</span>
     </article>
@@ -472,6 +487,8 @@
         >
         <thead
           ><tr
+            ><th scope="col" class="calendar-year-col"
+              ><span class="sr-only">Calendar year</span></th
             ><th scope="col" class="month-col">MONTH</th
             >{#each Array.from({ length: 37 }) as _, index}<th
                 scope="col"
@@ -490,75 +507,87 @@
             ></tr
           ></thead
         >
-        <tbody>
-          {#each months as month, index}
-            <tr class:quarter-end={[2, 5, 8].includes(index)}>
-              <th scope="row" class="month-col"
-                ><span class="month-name">{month.name}</span><span
-                  class="month-year">{month.year}</span
-                ></th
-              >
-              {#each Array.from({ length: 37 }) as _, slot}
-                {@const day = month.days[slot - month.offset]}
-                <td
-                  class="day-cell"
-                  class:weekend={slot % 7 > 4}
-                  class:week-start={slot % 7 === 0}
+        {#each [0, 6] as half}
+          <tbody>
+            {#each months.slice(half, half + 6) as month, localIndex}
+              {@const index = half + localIndex}
+              <tr class:quarter-end={[2, 5, 8].includes(index)}>
+                {#if localIndex === 0}<th
+                    scope="rowgroup"
+                    rowspan="6"
+                    class="calendar-year-col"><span>{month.year}</span></th
+                  >{/if}
+                <th scope="row" class="month-col"
+                  ><span class="month-name">{month.name}</span></th
                 >
-                  {#if day}<button
-                      class="day-button"
-                      class:pto={day.entry?.type === "pto"}
-                      class:holiday={day.entry?.type === "holiday"}
-                      class:today={day.key === today}
-                      disabled={day.weekend}
-                      onclick={() => openEditor(day.key)}
-                      aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === "pto" ? `${day.entry.hours} hours PTO` : "holiday"}${day.entry.note ? `, ${day.entry.note}` : ""}` : ", no time off"}`}
-                      title={day.entry?.note ||
-                        (day.entry?.type === "pto"
-                          ? `${day.entry.hours} hours PTO`
-                          : day.entry?.type === "holiday"
-                            ? "Holiday"
-                            : "Plan time off")}
-                      ><span class="day-number">{day.number}</span><span
-                        class="day-value"
-                        >{day.entry?.type === "pto"
-                          ? number(day.entry.hours)
-                          : day.entry?.type === "holiday"
-                            ? "H"
-                            : ""}</span
-                      ></button
-                    >{/if}
-                </td>
-              {/each}
-              <td class="balance opening-balance">{number(month.opening)}</td
-              ><td class="balance earned-balance">{number(month.accrual)}</td
-              ><td class="balance" class:has-used={month.used > 0}
-                >{month.used ? number(month.used) : "·"}</td
-              ><td
-                class="balance end-balance"
-                class:negative={month.closing < 0}
-                ><span>{number(month.closing)}</span></td
-              >
-            </tr>
-          {/each}
-        </tbody>
+                {#each Array.from({ length: 37 }) as _, slot}
+                  {@const day = month.days[slot - month.offset]}
+                  <td
+                    class="day-cell"
+                    class:weekend={slot % 7 > 4}
+                    class:week-start={slot % 7 === 0}
+                  >
+                    {#if day}<button
+                        class="day-button"
+                        class:pto={day.entry?.type === "pto"}
+                        class:holiday={day.entry?.type === "holiday"}
+                        class:today={day.key === today}
+                        disabled={day.weekend}
+                        onclick={() => openEditor(day.key)}
+                        aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === "pto" ? `${day.entry.hours} hours PTO` : "holiday"}${day.entry.note ? `, ${day.entry.note}` : ""}` : ", no time off"}`}
+                        title={day.entry?.note ||
+                          (day.entry?.type === "pto"
+                            ? `${day.entry.hours} hours PTO`
+                            : day.entry?.type === "holiday"
+                              ? "Holiday"
+                              : "Plan time off")}
+                        ><span class="day-number">{day.number}</span><span
+                          class="day-value"
+                          >{day.entry?.type === "pto"
+                            ? number(day.entry.hours)
+                            : day.entry?.type === "holiday"
+                              ? "H"
+                              : ""}</span
+                        ></button
+                      >{/if}
+                  </td>
+                {/each}
+                <td class="balance opening-balance"
+                  >{balanceNumber(month.opening)}</td
+                ><td class="balance earned-balance">{number(month.accrual)}</td
+                ><td class="balance" class:has-used={month.used > 0}
+                  >{month.used ? number(month.used) : "·"}</td
+                ><td
+                  class="balance end-balance"
+                  class:negative={month.closing < 0}
+                  ><span>{balanceNumber(month.closing)}</span></td
+                >
+              </tr>
+            {/each}
+          </tbody>
+        {/each}
         <tfoot
           ><tr
-            ><th scope="row" colspan="38"
+            ><th scope="row" colspan="39"
               ><span class="footer-label">THE FULL PICTURE</span><span
                 class="footer-detail"
                 >12 months · {holidays} holidays · {number(earned)} hours earned</span
               ></th
-            ><td class="balance">{number(plan.opening)}</td><td
+            ><td class="balance">{balanceNumber(plan.opening)}</td><td
               class="balance earned-balance">{number(earned)}</td
             ><td class="balance has-used">{number(used)}</td><td
               class="balance end-balance"
-              class:negative={closing < 0}><span>{number(closing)}</span></td
+              class:negative={closing < 0}
+              ><span>{balanceNumber(closing)}</span></td
             ></tr
           ></tfoot
         >
       </table>
     </div>
+    <p class="holiday-schedule-note">
+      Holidays follow the Mercer 2026 to 2030 schedule. Other years are
+      recurring estimates. Dates and names are editable.
+    </p>
     <div class="planner-footer">
       <div class="legend">
         <span><i class="legend-pto"></i> Planned PTO</span><span
@@ -571,50 +600,54 @@
     </div>
   </section>
 
-  <section class="forecast" aria-labelledby="forecast-title">
-    <div class="forecast-copy">
-      <span class="eyebrow">LOOKING AHEAD</span>
-      <h2 id="forecast-title">A little breathing room.</h2>
-      <p>
-        {lowest < 0
-          ? "Your plan dips below zero. Adjust your time off or opening balance to get back on track."
-          : `Your lowest projected balance is ${number(lowest)} hours. There’s room to enjoy the year.`}
-      </p>
-      <span class="forecast-pill" class:warning={lowest < 0}
-        ><Icon name={lowest < 0 ? "calendar" : "check"} size={14} />
-        {lowest < 0
-          ? "Review your balance"
-          : "Your plan stays in balance"}</span
-      >
-    </div>
-    <div
-      class="balance-chart"
-      role="img"
-      aria-label={`Monthly closing balances: ${months.map((m) => `${m.name} ${number(m.closing)} hours`).join(", ")}`}
-    >
-      <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
-      <div class="chart-bars">
-        {#each months as month}<div class="chart-column">
-            <span
-              class:negative={month.closing < 0}
-              title={`${number(month.closing)} hours`}
-              ><span class="chart-precise">{number(month.closing)}</span><span
-                class="chart-compact">{number(Math.round(month.closing))}</span
-              ></span
-            >
-            <div class="bar-space">
-              <div
-                class="chart-bar"
-                class:low={month.closing === lowest}
-                class:overdrawn={month.closing < 0}
-                style={`height: ${Math.max(3, (Math.max(0, month.closing) / chartMax) * 100)}%`}
-              ></div>
-            </div>
-            <span class="chart-month">{month.short}</span>
-          </div>{/each}
+  {#if plan.opening !== null}
+    <section class="forecast" aria-labelledby="forecast-title">
+      <div class="forecast-copy">
+        <span class="eyebrow">LOOKING AHEAD</span>
+        <h2 id="forecast-title">A little breathing room.</h2>
+        <p>
+          {lowest < 0
+            ? "Your plan dips below zero. Adjust your time off or opening balance to get back on track."
+            : `Your lowest projected balance is ${number(lowest)} hours. There’s room to enjoy the year.`}
+        </p>
+        <span class="forecast-pill" class:warning={lowest < 0}
+          ><Icon name={lowest < 0 ? "calendar" : "check"} size={14} />
+          {lowest < 0
+            ? "Review your balance"
+            : "Your plan stays in balance"}</span
+        >
       </div>
-    </div>
-  </section>
+      <div
+        class="balance-chart"
+        role="img"
+        aria-label={`Monthly closing balances: ${months.map((m) => `${m.name} ${number(m.closing)} hours`).join(", ")}`}
+      >
+        <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
+        <div class="chart-bars">
+          {#each months as month}<div class="chart-column">
+              <span
+                class:negative={month.closing < 0}
+                title={`${balanceNumber(month.closing)} hours`}
+                ><span class="chart-precise"
+                  >{balanceNumber(month.closing)}</span
+                ><span class="chart-compact"
+                  >{number(Math.round(month.closing))}</span
+                ></span
+              >
+              <div class="bar-space">
+                <div
+                  class="chart-bar"
+                  class:low={month.closing === lowest}
+                  class:overdrawn={month.closing < 0}
+                  style={`height: ${Math.max(3, (Math.max(0, month.closing) / chartMax) * 100)}%`}
+                ></div>
+              </div>
+              <span class="chart-month">{month.short}</span>
+            </div>{/each}
+        </div>
+      </div>
+    </section>
+  {/if}
 
   <footer class="page-footer">
     <span><Icon name="leaf" size={15} /> Time off is time well spent.</span>
@@ -658,7 +691,7 @@
       <label class:active={formType === "pto"}
         ><input type="radio" bind:group={formType} value="pto" /> Planned PTO</label
       ><label class:active={formType === "holiday"}
-        ><input type="radio" bind:group={formType} value="holiday" /> Paid holiday</label
+        ><input type="radio" bind:group={formType} value="holiday" /> Impromptu Holiday</label
       >
     </div>
     <div class="form-row">
@@ -700,7 +733,7 @@
         maxlength="200"
         placeholder={formType === "pto"
           ? "A trip, a slow morning, a fresh start…"
-          : "Holiday name"}
+          : "Impromptu Holiday name"}
       /></label
     >
     <p class="form-help">
@@ -721,7 +754,7 @@
         >{/if}<button class="primary-button" type="submit"
         ><Icon name="check" size={16} /> Save {formType === "pto"
           ? "time off"
-          : "holiday"}</button
+          : "Impromptu Holiday"}</button
       >
     </div>
   </form>

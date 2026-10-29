@@ -403,7 +403,7 @@ h2 {
   text-align: left;
   padding-left: 23px;
   position: sticky;
-  left: 0;
+  left: 42px;
   background: var(--theme-surface, #fff);
   z-index: 2;
 }
@@ -449,11 +449,30 @@ h2 {
   font-weight: 550;
   letter-spacing: -0.15px;
 }
-.month-year {
-  display: block;
-  font-size: 8px;
-  color: var(--theme-text-faint, #a0a797);
-  margin-top: 3px;
+.calendar-table .calendar-year-col {
+  width: 42px;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  text-align: center;
+  background: var(--theme-surface-muted, #f2f5eb);
+  color: var(--theme-text-secondary, #626f59);
+  border-right: 1px solid var(--line);
+}
+.calendar-year-col span:not(.sr-only) {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+.balance-setup,
+.holiday-schedule-note {
+  font-size: 13px;
+  color: var(--theme-text-secondary, #626f59);
+}
+.holiday-schedule-note {
+  padding: 0 23px;
 }
 .calendar-table .day-cell {
   padding: 3px 1px;

@@ -40,46 +40,85 @@ export function updateEntries(entries, dates, value) {
 }
 
 export function createPlan(year) {
-  const plan = { year, opening: 91, accrual: 12, dayHours: 8, entries: {} };
-  if (year !== 2027) return plan;
-  const holidays = {
-    "2026-07-03": "Independence Day (observed)",
-    "2026-09-07": "Labor Day",
-    "2026-11-26": "Thanksgiving",
-    "2026-11-27": "Thanksgiving break",
-    "2026-12-23": "Winter break",
-    "2026-12-24": "Winter break",
-    "2026-12-25": "Winter break",
-    "2026-12-28": "Winter break",
-    "2026-12-29": "Winter break",
-    "2026-12-30": "Winter break",
-    "2026-12-31": "Winter break",
-    "2027-01-01": "New Year’s Day",
-    "2027-01-18": "Martin Luther King Jr. Day",
-    "2027-03-26": "Good Friday",
-    "2027-05-31": "Memorial Day",
+  return {
+    year,
+    opening: null,
+    accrual: 12,
+    dayHours: 8,
+    entries: holidayEntries(year),
   };
-  for (const [key, note] of Object.entries(holidays))
-    plan.entries[key] = { type: "holiday", hours: 0, note };
-  for (const [start, end] of [
-    ["2026-11-30", "2026-12-04"],
-    ["2027-01-04", "2027-01-08"],
-    ["2027-01-19", "2027-01-19"],
-    ["2027-03-22", "2027-03-25"],
-    ["2027-03-29", "2027-03-29"],
-    ["2027-06-01", "2027-06-04"],
-  ]) {
-    plan.entries = updateEntries(plan.entries, datesBetween(start, end), {
-      type: "pto",
-      hours: 8,
-      note: "",
-    });
+}
+
+// Recurring planning dates follow the supplied Mercer 2026 to 2030 schedule.
+// Dates outside that publication are estimates and remain editable.
+export function holidayEntries(fiscalYear) {
+  const entries = {};
+  const bounds = fiscalBounds(fiscalYear);
+  const add = (date, note) => {
+    const key = dateKey(date);
+    if (key >= bounds.start && key <= bounds.end)
+      entries[key] = { type: "holiday", hours: 0, note };
+  };
+  const observed = (date) => {
+    if (date.getDay() === 6) date.setDate(date.getDate() - 1);
+    else if (date.getDay() === 0) date.setDate(date.getDate() + 1);
+    return date;
+  };
+  const nth = (year, month, weekday, occurrence) => {
+    const date = new Date(year, month, 1, 12);
+    date.setDate(
+      1 + ((weekday - date.getDay() + 7) % 7) + 7 * (occurrence - 1),
+    );
+    return date;
+  };
+  for (const year of [fiscalYear - 1, fiscalYear, fiscalYear + 1]) {
+    add(observed(new Date(year, 0, 1, 12)), "New Year's Day");
+    add(nth(year, 0, 1, 3), "Martin Luther King's Birthday");
+    // Gregorian Easter computus; Good Friday is two days before Easter.
+    const a = year % 19,
+      b = Math.floor(year / 100),
+      c = year % 100;
+    const d = Math.floor(b / 4),
+      e = b % 4,
+      f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4),
+      k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const easter = h + l - 7 * m + 114;
+    add(
+      new Date(year, Math.floor(easter / 31) - 1, (easter % 31) - 1, 12),
+      "Good Friday",
+    );
+    const memorial = new Date(year, 4, 31, 12);
+    memorial.setDate(31 - ((memorial.getDay() + 6) % 7));
+    add(memorial, "Memorial Day");
+    add(observed(new Date(year, 6, 4, 12)), "Independence Day");
+    add(nth(year, 8, 1, 1), "Labor Day");
+    const thanksgiving = nth(year, 10, 4, 4);
+    add(thanksgiving, "Thanksgiving Day");
+    thanksgiving.setDate(thanksgiving.getDate() + 1);
+    add(thanksgiving, "Thanksgiving Day");
+    const christmas = observed(new Date(year, 11, 25, 12));
+    const eve = new Date(christmas);
+    do {
+      eve.setDate(eve.getDate() - 1);
+    } while ([0, 6].includes(eve.getDay()));
+    const start = observed(new Date(year, 11, 23, 12));
+    const end = new Date(year, 11, 31, 12);
+    for (const key of datesBetween(dateKey(start), dateKey(end)))
+      add(
+        parseDate(key),
+        key <= dateKey(eve) ? "Christmas Eve" : "Christmas Day",
+      );
   }
-  return plan;
+  return entries;
 }
 
 export function projectYear(plan, employment = null) {
-  let balance = plan.opening;
+  let balance = plan.opening ?? 0;
   return Array.from({ length: 12 }, (_, index) => {
     const first = new Date(plan.year - 1, 6 + index, 1, 12);
     const count = new Date(
@@ -136,7 +175,7 @@ export function validatePlan(plan) {
   )
     return false;
   if (
-    !Number.isFinite(plan.opening) ||
+    (plan.opening !== null && !Number.isFinite(plan.opening)) ||
     plan.opening < 0 ||
     !Number.isFinite(plan.accrual) ||
     plan.accrual < 0

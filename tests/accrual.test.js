@@ -1,6 +1,7 @@
+import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPlan, projectYear, datesBetween } from "../src/lib/planner.js";
+import { projectYear, datesBetween } from "../src/lib/planner.js";
 import {
   monthlyAccrual,
   serviceAt,

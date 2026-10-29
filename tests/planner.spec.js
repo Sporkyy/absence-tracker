@@ -1,6 +1,7 @@
+import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
-import { createPlan, STORAGE_KEY } from "../src/lib/planner.js";
+import { STORAGE_KEY } from "../src/lib/planner.js";
 
 test("invalid saved state shows a recovery notice without overwriting it", async ({
   page,
@@ -17,7 +18,7 @@ test("invalid saved state shows a recovery notice without overwriting it", async
   await expect(page.getByRole("alert")).toContainText(
     "Saved data could not be loaded",
   );
-  await expect(page.locator(".remaining .stat-value")).toHaveText("75hrs");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("Pending");
   expect(
     await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY),
   ).toBe(saved);
@@ -221,4 +222,15 @@ test("narrow screens contain calendar scrolling and support day editing", async 
   await page.screenshot({ path: testInfo.outputPath("mobile-editor.png") });
   await page.getByRole("button", { name: "Close time off editor" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+// Exercise existing behavior against an explicitly saved legacy plan.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((plan) => {
+    if (!localStorage.getItem("absence-planner-v1"))
+      localStorage.setItem(
+        "absence-planner-v1",
+        JSON.stringify({ year: 2027, plans: { 2027: plan } }),
+      );
+  }, createPlan(2027));
 });

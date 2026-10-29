@@ -1,8 +1,8 @@
 # Absence
 
-A Svelte 5 PTO planner with a July to June fiscal calendar. The initial FY27 plan reproduces the
-supplied spreadsheet: 91 opening hours, 12 accrued hours per month, 160 planned PTO hours, and 75
-hours remaining at year-end.
+A Svelte 5 PTO planner with a July to June fiscal calendar. Each fiscal year starts afresh with no
+personal PTO. Enter your own starting balance in settings, including zero if appropriate. Projections
+remain pending until then.
 
 ## Run locally
 
@@ -22,8 +22,13 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
   notes.
 - Use **Plan time off** for a date range. Weekends and existing holidays are skipped for PTO.
   Editing a holiday directly can convert it to PTO.
-- Mark paid holidays separately. They do not reduce the PTO balance. FY27 holidays are copied from
-  the screenshot; their descriptive names are inferred and editable.
+- Paid holidays are prefilled using the Mercer University 5-Year Holiday Schedule (2026 to 2030),
+  including Thanksgiving Friday and the highlighted Christmas closure. Names follow the PDF:
+  New Year's Day, Martin Luther King's Birthday, Good Friday, Memorial Day, Independence Day,
+  Labor Day, Thanksgiving Day, Christmas Eve, and Christmas Day. Additional closure days share
+  the associated holiday name. Outside the published years, recurring dates are estimates. All
+  holidays remain editable and consume no PTO. Use **Impromptu Holiday** in the entry editor for
+  additional closures, such as Faculty (and Staff) Appreciation Days.
 - Use the settings button for opening balance, monthly accrual, and workday hours. Each month closes
   at `opening + accrual - PTO`, then carries that balance into the next month. Negative balances
   remain visible.
@@ -38,8 +43,10 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
   your device's appearance, including changes while the app is open. Explicit preferences are saved
   separately from your plan and synchronized between browser tabs.
 - Use the year arrows to switch between independent fiscal plans. New years start with the same
-  default settings and no entries. Opening balances do not automatically roll between fiscal years,
-  and holidays are not automatically generated.
+  default accrual/workday settings, prefilled holidays, and a blank starting balance. Opening
+  balances and personal PTO never automatically roll between fiscal years. Saved years retain
+  their existing balances and entries. The calendar groups July to December and January to June
+  under vertical calendar-year labels.
 - Plans save in this browser's local storage. **Export plan** downloads all fiscal plans as a JSON
   backup, and **Import plan** restores one after validating it and asking before replacing every
   saved plan. Changes saved in one tab appear in other open tabs, so a stale tab cannot overwrite
@@ -73,8 +80,9 @@ policy's pay-status eligibility minimum, payroll rounding, year-end balance cap,
 grants.
 
 The optional employment schedule is stored alongside the existing plans under `absence-planner-v1`
-and included in JSON exports. Missing employment data retains fixed-rate behavior. Invalid schedules
-are rejected without overwriting saved data.
+and included in JSON exports. A null opening balance means it has not yet been entered. Missing
+employment data retains fixed-rate behavior. Invalid schedules are rejected without overwriting
+saved data.
 
 ## Verification
 
