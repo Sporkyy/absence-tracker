@@ -39,9 +39,10 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
 - Service rules apply across all fiscal plans; opening balances and PTO entries remain separate.
   Disabling service-based accrual restores each plan's fixed monthly rate. Existing saved plans
   continue to work without a hire date.
-- Choose **System**, **Light**, or **Dark** from the theme control in the header. System follows
-  your device's appearance, including changes while the app is open. Explicit preferences are saved
-  separately from your plan and synchronized between browser tabs.
+- Choose **System**, **Light**, or **Dark** from the theme control in the header. Colors are based
+  on the Quoin dark palette with a matching derived light palette. System follows your device's
+  appearance, including changes while the app is open. Explicit preferences are saved separately
+  from your plan and synchronized between browser tabs.
 - Use the year arrows to switch between independent fiscal plans. New years start with the same
   default accrual/workday settings, prefilled holidays, and a blank starting balance. Opening
   balances and personal PTO never automatically roll between fiscal years. Saved years retain their

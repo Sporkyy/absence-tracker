@@ -434,7 +434,7 @@
 
 <svelte:head>
   <title>FY{String(year).slice(-2)} planner | Absence</title>
-  <meta name="theme-color" content={dark ? '#151d19' : '#f7f8f4'} />
+  <meta name="theme-color" content={dark ? '#15171e' : '#eff1f7'} />
 </svelte:head>
 
 <header class="site-header">
