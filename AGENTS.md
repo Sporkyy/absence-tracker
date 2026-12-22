@@ -114,9 +114,11 @@ git diff --check
 ```
 
 `Makefile` wraps these same local commands (`make bootstrap`, `make test`, `make check`,
-`make lint`, `make format`, `make format-md`, `make build`, `make test-e2e`). `npm run check` runs
-Prettier, `markdownlint`, ESLint (`--max-warnings 0`), Stylelint (`stylelint-config-recess-order`
-across `src/**/*.{css,svelte}`), and `svelte-check --fail-on-warnings`.
+`make lint`, `make format`, `make format-md`, `make build`, `make test-e2e`, `make deploy`).
+`npm run check` runs Prettier, `markdownlint`, ESLint (`--max-warnings 0`), Stylelint
+(`stylelint-config-recess-order` across `src/**/*.{css,svelte}`), and
+`svelte-check --fail-on-warnings`. `npm run deploy` builds `dist/` and publishes it to the
+`gh-pages` branch; only run deployments when explicitly requested.
 
 Install Playwright's Chromium with `npx playwright install chromium` when needed, or use the
 installed Chrome path described in [README.md](README.md#verification). Browser tests start Vite and

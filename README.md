@@ -16,6 +16,19 @@ npm run dev
 Open the local URL printed by Vite. Use `npm run build` to produce a static site in `dist`, and
 `npm run preview` to preview that build.
 
+## GitHub Pages
+
+```sh
+npm run deploy
+```
+
+`npm run deploy` (or `make deploy`) builds `dist/` and publishes it to the `gh-pages` branch for
+<https://sporkyy.github.io/absence-tracker/>. Because this repository uses local deployment rather
+than GitHub Actions, set **Settings -> Pages -> Build and deployment** on GitHub to **Deploy from a
+branch**, choose `gh-pages` and `/ (root)`, and make the repository public unless using GitHub Pro.
+Browser `localStorage` is scoped per origin, so plans saved on `http://localhost:5173` must be moved
+with **Export plan** and **Import plan**.
+
 ## Planning
 
 - Select a weekday to add, edit, move, or remove an entry. Entries support partial-day hours and

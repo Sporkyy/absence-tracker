@@ -3,7 +3,7 @@
 # npm's hidden lockfile marks a finished install
 NODE_MODULES := node_modules/.package-lock.json
 
-.PHONY: setup bootstrap dev build test test-e2e lint lint-md format format-md check clean
+.PHONY: setup bootstrap dev build test test-e2e lint lint-md format format-md check deploy clean
 
 # Install npm dependencies for development, testing, linting, and formatting
 setup: $(NODE_MODULES)
@@ -37,6 +37,9 @@ format-md: $(NODE_MODULES)
 
 check: $(NODE_MODULES)
 	npm run check
+
+deploy: $(NODE_MODULES)
+	npm run deploy
 
 $(NODE_MODULES): package-lock.json package.json
 	npm install

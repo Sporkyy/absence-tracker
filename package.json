@@ -1,5 +1,6 @@
 {
   "name": "absence-tracker",
+  "homepage": "https://sporkyy.github.io/absence-tracker/",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -17,7 +18,9 @@
     "lint": "npm run lint:js && npm run lint:css",
     "check": "npm run format:check && npm run lint:md && npm run lint && npm run check:svelte",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "svelte": "^5.0.0"
@@ -29,6 +32,7 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-svelte": "^3.24.1",
+    "gh-pages": "^6.3.0",
     "globals": "^17.15.1",
     "markdownlint-cli": "^0.50.1",
     "postcss-html": "^2.0.1",
