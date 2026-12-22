@@ -5,7 +5,15 @@ import {
 } from "./accrual.js";
 
 export const STORAGE_KEY = "absence-planner-v1";
+export const MIN_YEAR = 2001;
+export const MAX_YEAR = 2100;
 export const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+
+export function defaultFiscalYear(date = new Date()) {
+  const year =
+    date.getMonth() >= 6 ? date.getFullYear() + 1 : date.getFullYear();
+  return Math.min(MAX_YEAR, Math.max(MIN_YEAR, year));
+}
 export const dateKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const parseDate = (key) => new Date(`${key}T12:00:00`);
@@ -174,17 +182,16 @@ export function validatePlan(plan) {
   if (
     !plan ||
     !Number.isInteger(plan.year) ||
-    plan.year < 2000 ||
-    plan.year > 2100
+    plan.year < MIN_YEAR ||
+    plan.year > MAX_YEAR
   )
     return false;
   if (
-    (plan.opening !== null && !Number.isFinite(plan.opening)) ||
-    plan.opening < 0 ||
-    !Number.isFinite(plan.accrual) ||
-    plan.accrual < 0
+    plan.opening !== null &&
+    (!Number.isFinite(plan.opening) || plan.opening < 0)
   )
     return false;
+  if (!Number.isFinite(plan.accrual) || plan.accrual < 0) return false;
   if (
     !Number.isFinite(plan.dayHours) ||
     plan.dayHours <= 0 ||
@@ -240,9 +247,9 @@ export function parseSaved(text) {
     !validateEmployment(data.employment) ||
     !Object.values(data.plans).every(validatePlan) ||
     !Object.entries(data.plans).every(
-      ([key, value]) => Number(key) === value.year,
+      ([key, value]) => key === String(value.year),
     ) ||
-    !data.plans[data.year]
+    !Object.hasOwn(data.plans, String(data.year))
   )
     return null;
   return {

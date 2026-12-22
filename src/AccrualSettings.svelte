@@ -23,8 +23,12 @@
   );
   const number = (value) =>
     Number.isFinite(value)
-      ? Number(value.toFixed(2)).toLocaleString("en-US")
+      ? (Number(value.toFixed(2)) || 0).toLocaleString("en-US")
       : "";
+
+  function defaultTier() {
+    return { years: 0, hours: Number.isFinite(flatRate) ? flatRate : 12 };
+  }
 
   function enable(event) {
     employment = event.currentTarget.checked
@@ -33,16 +37,39 @@
           category: "custom",
           effective: "anniversary",
           finalTierYears: 10,
-          tiers: [{ years: 0, hours: flatRate }],
+          tiers: [defaultTier()],
         }
       : null;
   }
 
+  function changeCategory(event) {
+    const next = event.currentTarget.value;
+    if (
+      next === "custom" &&
+      (!Array.isArray(employment.tiers) || !employment.tiers.length)
+    ) {
+      const seeded = accrualTiers(
+        employment,
+        Number.isFinite(dayHours) ? dayHours : 8,
+      ).map((tier) => ({
+        years: tier.years,
+        hours: Number(tier.hours.toFixed(2)),
+      }));
+      employment.tiers = seeded.length ? seeded : [defaultTier()];
+    }
+    employment.category = next;
+  }
+
   function addLevel() {
+    if (!Array.isArray(employment.tiers) || !employment.tiers.length) {
+      employment.tiers = [defaultTier()];
+      return;
+    }
     const last = employment.tiers.at(-1);
+    if (Number.isInteger(last.years) && last.years >= 150) return;
     employment.tiers.push({
-      years: Number.isInteger(last.years) ? last.years + 1 : 1,
-      hours: last.hours,
+      years: Number.isInteger(last.years) ? Math.min(150, last.years + 1) : 1,
+      hours: Number.isFinite(last.hours) ? last.hours : 0,
     });
   }
 </script>
@@ -63,6 +90,7 @@
         type="month"
         placeholder="YYYY-MM"
         pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+        title="Use YYYY-MM, such as 2021-11"
         min="1900-01"
         max="2100-12"
         required
@@ -78,7 +106,10 @@
         > of service.
       </p>{/if}
     <label
-      >Accrual schedule<select bind:value={employment.category}>
+      >Accrual schedule<select
+        value={employment.category}
+        onchange={changeCategory}
+      >
         <option value="custom">Custom monthly hours</option>
         <option value="exempt">Mercer full-time exempt staff</option>
         <option value="nonexempt">Mercer full-time non-exempt staff</option>
@@ -105,7 +136,7 @@
           ></thead
         >
         <tbody>
-          {#each tiers as tier, index}
+          {#each tiers as tier, index (index)}
             <tr>
               <td
                 >{#if employment.category === "custom"}<label
@@ -121,11 +152,7 @@
                       bind:value={employment.tiers[index].years}
                     /></label
                   >{:else}<span
-                    >{index === 0
-                      ? "From hire"
-                      : Number.isInteger(tier.years)
-                        ? `${tier.years}+ years`
-                        : "Choose boundary"}</span
+                    >{index === 0 ? "From hire" : `${tier.years}+ years`}</span
                   ><small>{tier.annualDays} days / year</small>{/if}</td
               >
               <td
@@ -161,6 +188,7 @@
     {#if employment.category === "custom"}<button
         type="button"
         class="text-button add-level"
+        disabled={(employment.tiers?.at(-1)?.years ?? 0) >= 150}
         onclick={addLevel}
         ><Icon name="plus" size={13} /> Add service level</button
       >{:else}<p class="form-help">

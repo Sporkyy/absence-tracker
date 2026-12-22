@@ -7,6 +7,7 @@ import {
   serviceAt,
   tierMonth,
   validateEmployment,
+  normalizeEmployment,
   accrualTiers,
 } from "../src/lib/accrual.js";
 
@@ -251,4 +252,40 @@ test("FY2019 spreadsheet locks the tenth-anniversary increase into January", () 
     months.map((m) => m.closing),
     [127, 137, 115, 125, 95, 105, 93, 105, 117, 129, 109, 81],
   );
+});
+
+test("invalid or empty hire month yields zero accrual rather than the top tier", () => {
+  const profile = {
+    hireMonth: "",
+    category: "custom",
+    effective: "anniversary",
+    tiers: [
+      { years: 0, hours: 10 },
+      { years: 5, hours: 15 },
+    ],
+  };
+  assert.equal(monthlyAccrual(12, profile, "2026-11"), 0);
+  assert.equal(monthlyAccrual(12, { ...profile, hireMonth: "bad" }, "2026-11"), 0);
+});
+
+test("normalizeEmployment drops stale custom tiers from Mercer presets", () => {
+  const stale = {
+    hireMonth: "2016-11",
+    category: "exempt",
+    effective: "following",
+    finalTierYears: 11,
+    tiers: [{ years: 0, hours: 99 }],
+  };
+  const normalized = normalizeEmployment(stale);
+  assert.equal(normalized.effective, "anniversary");
+  assert.equal(normalized.finalTierYears, 10);
+  assert.equal("tiers" in normalized, false);
+  const custom = {
+    hireMonth: "2020-01",
+    category: "custom",
+    effective: "anniversary",
+    finalTierYears: 10,
+    tiers: [{ years: 0, hours: 11 }],
+  };
+  assert.deepEqual(normalizeEmployment(custom).tiers, [{ years: 0, hours: 11 }]);
 });

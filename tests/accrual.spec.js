@@ -205,3 +205,39 @@ test("saved and imported legacy boundaries adopt the confirmed fixed settings", 
   await page.reload();
   await expect(page.locator(".remaining .stat-value")).toHaveText("96.33hrs");
 });
+
+test("switching a saved Mercer preset to custom seeds levels without crashing", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const saved = {
+    year: 2027,
+    plans: { 2027: createPlan(2027) },
+    employment: {
+      hireMonth: "2016-11",
+      category: "exempt",
+      effective: "anniversary",
+      finalTierYears: 10,
+    },
+  };
+  await page.addInitScript((data) => {
+    if (!localStorage.getItem("absence-planner-v1"))
+      localStorage.setItem("absence-planner-v1", JSON.stringify(data));
+  }, saved);
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Plan settings", exact: true })
+    .click();
+  const settings = page.getByRole("dialog", { name: "Your plan, your pace." });
+  await settings
+    .getByRole("combobox", { name: "Accrual schedule", exact: true })
+    .selectOption("custom");
+  await expect(settings.locator(".service-table tbody tr")).toHaveCount(4);
+  await settings.getByRole("button", { name: "Add service level" }).click();
+  await expect(settings.locator(".service-table tbody tr")).toHaveCount(5);
+  await expect(settings.getByLabel("Level 5 years of service")).toHaveValue(
+    "11",
+  );
+  expect(errors).toEqual([]);
+});

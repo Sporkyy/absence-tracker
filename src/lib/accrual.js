@@ -47,7 +47,8 @@ export function monthlyAccrual(fallback, employment, month, dayHours = 8) {
   const tiers = accrualTiers(employment, dayHours);
   let hours = 0;
   for (const tier of tiers) {
-    if (month >= tierMonth(employment, tier.years)) hours = tier.hours;
+    const start = tierMonth(employment, tier.years);
+    if (start && month >= start) hours = tier.hours;
   }
   return hours;
 }
@@ -84,11 +85,12 @@ export function validateEmployment(employment) {
 
 // Keep the existing storage shape while applying the confirmed service rules.
 export function normalizeEmployment(employment) {
-  return employment == null
-    ? null
-    : {
-        ...employment,
-        effective: "anniversary",
-        finalTierYears: 10,
-      };
+  if (employment == null) return null;
+  const normalized = {
+    ...employment,
+    effective: "anniversary",
+    finalTierYears: 10,
+  };
+  if ((normalized.category ?? "custom") !== "custom") delete normalized.tiers;
+  return normalized;
 }

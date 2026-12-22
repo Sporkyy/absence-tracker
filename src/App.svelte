@@ -9,6 +9,9 @@
   } from "./lib/accrual.js";
   import {
     STORAGE_KEY,
+    MIN_YEAR,
+    MAX_YEAR,
+    defaultFiscalYear,
     weekdays,
     createPlan,
     projectYear,
@@ -20,8 +23,10 @@
     dateKey,
   } from "./lib/planner.js";
 
-  let plans = $state({ 2027: createPlan(2027) });
-  let year = $state(2027);
+  const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+  const initialYear = defaultFiscalYear();
+  let plans = $state({ [initialYear]: createPlan(initialYear) });
+  let year = $state(initialYear);
   let ready = $state(false);
   let storageError = $state("");
   // Stored text that failed validation, kept so it can be downloaded for recovery
@@ -29,6 +34,8 @@
   let importError = $state("");
   let importInput;
   let status = $state("");
+  let statusTimer;
+  let lastSaved = "";
   let theme = $state(document.documentElement.dataset.theme || "system");
   let systemDark = $state(
     window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -44,6 +51,7 @@
   let formNote = $state("");
   let formError = $state("");
   let editingKey = $state("");
+  let settingsYear = $state(initialYear);
   let opening = $state(undefined);
   let accrual = $state(12);
   let dayHours = $state(8);
@@ -51,8 +59,11 @@
   let employment = $state(null);
   let employmentDraft = $state(null);
 
-  const today = dateKey(new Date());
+  let today = $state(dateKey(new Date()));
   let plan = $derived(plans[year]);
+  let editingHoliday = $derived(
+    Boolean(editingKey && plan.entries[editingKey]?.type === "holiday"),
+  );
   let months = $derived(projectYear(plan, employment));
   let earned = $derived(
     months.reduce((total, month) => total + month.accrual, 0),
@@ -73,16 +84,41 @@
       .length,
   );
   const balanceNumber = (n) => (plan.opening === null ? "Pending" : number(n));
-  const number = (n) => Number(n.toFixed(2)).toLocaleString("en-US");
+  const number = (n) => (Number(n.toFixed(2)) || 0).toLocaleString("en-US");
+
+  function getLocalStorage() {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+
+  function announce(message) {
+    clearTimeout(statusTimer);
+    if (status === message) {
+      status = "";
+      statusTimer = setTimeout(() => {
+        status = message;
+      }, 0);
+      return;
+    }
+    status = message;
+  }
 
   onMount(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const followSystem = () => {
       systemDark = media.matches;
     };
+    const refreshToday = () => {
+      if (document.visibilityState === "visible") today = dateKey(new Date());
+    };
     const syncTheme = (event) => {
+      const storage = getLocalStorage();
       if (
-        event.storageArea === localStorage &&
+        storage &&
+        event.storageArea === storage &&
         (event.key === "absence-theme" || event.key === null)
       ) {
         theme = ["light", "dark"].includes(event.newValue)
@@ -92,27 +128,50 @@
     };
     // Adopt plans saved in another tab so this tab's next save cannot discard them
     const syncPlans = (event) => {
+      const storage = getLocalStorage();
       if (
-        !ready ||
-        event.storageArea !== localStorage ||
+        (!ready && !unreadable) ||
+        !storage ||
+        event.storageArea !== storage ||
         event.key !== STORAGE_KEY ||
         !event.newValue
       )
         return;
       const data = parseSaved(event.newValue);
       if (!data) return;
+      lastSaved = event.newValue;
       plans = data.plans;
-      year = data.year;
       employment = data.employment;
-      status = "Plan updated from another tab.";
+      unreadable = "";
+      storageError = "";
+      ready = true;
+      const dialogOpen = Boolean(editor?.open || settings?.open);
+      if (!dialogOpen) {
+        year = data.year;
+      } else if (!Object.hasOwn(data.plans, String(year))) {
+        editor?.close();
+        settings?.close();
+        year = data.year;
+      } else if (
+        settings?.open &&
+        !Object.hasOwn(data.plans, String(settingsYear))
+      ) {
+        settings.close();
+      }
+      announce("Plan updated from another tab.");
     };
     media.addEventListener("change", followSystem);
     window.addEventListener("storage", syncTheme);
     window.addEventListener("storage", syncPlans);
+    window.addEventListener("focus", refreshToday);
+    document.addEventListener("visibilitychange", refreshToday);
     return () => {
+      clearTimeout(statusTimer);
       media.removeEventListener("change", followSystem);
       window.removeEventListener("storage", syncTheme);
       window.removeEventListener("storage", syncPlans);
+      window.removeEventListener("focus", refreshToday);
+      document.removeEventListener("visibilitychange", refreshToday);
     };
   });
 
@@ -152,6 +211,8 @@
           "Saved data could not be loaded, so it has been left untouched and changes are not being saved. A fresh plan is shown.";
         return;
       }
+      // Keep the raw string so legacy normalization still persists once on load
+      lastSaved = stored;
       plans = data.plans;
       year = data.year;
       employment = data.employment;
@@ -161,9 +222,10 @@
 
   $effect(() => {
     const data = JSON.stringify({ year, plans, employment });
-    if (ready) {
+    if (ready && data !== lastSaved) {
       try {
         localStorage.setItem(STORAGE_KEY, data);
+        lastSaved = data;
         storageError = "";
       } catch {
         storageError =
@@ -173,10 +235,10 @@
   });
 
   function changeYear(next) {
-    if (next < 2001 || next > 2100) return;
+    if (next < MIN_YEAR || next > MAX_YEAR) return;
     if (!plans[next]) plans[next] = createPlan(next);
     year = next;
-    status = `Fiscal year ${next} selected.`;
+    announce(`Fiscal year ${next} selected.`);
   }
 
   function openEditor(key = "") {
@@ -231,17 +293,22 @@
       hours: formType === "holiday" ? 0 : formHours,
       note: formNote.trim(),
     });
-    status = `${editable.length} ${formType === "pto" ? "PTO" : "holiday"} ${editable.length === 1 ? "day" : "days"} saved.`;
+    announce(
+      editable.length === 1
+        ? `${formType === "pto" ? "PTO" : "Holiday"} saved for ${formatDate(editable[0])}.`
+        : `${editable.length} ${formType === "pto" ? "PTO" : "holiday"} days saved.`,
+    );
     editor.close();
   }
 
   function removeEntry() {
     plan.entries = updateEntries(plan.entries, [editingKey], null);
-    status = `Entry removed for ${formatDate(editingKey)}.`;
+    announce(`Entry removed for ${formatDate(editingKey)}.`);
     editor.close();
   }
 
   function openSettings() {
+    settingsYear = year;
     opening = plan.opening ?? undefined;
     accrual = plan.accrual;
     dayHours = plan.dayHours;
@@ -270,11 +337,16 @@
         "Complete the hire month and service levels. Custom levels must start at year 0 and increase without duplicates.";
       return;
     }
-    plans[year] = { ...plan, opening, accrual, dayHours };
+    plans[settingsYear] = {
+      ...plans[settingsYear],
+      opening,
+      accrual,
+      dayHours,
+    };
     employment = normalizeEmployment(
       employmentDraft ? JSON.parse(JSON.stringify(employmentDraft)) : null,
     );
-    status = "Plan settings updated.";
+    announce("Plan settings updated.");
     settings.close();
   }
 
@@ -286,8 +358,8 @@
     anchor.href = url;
     anchor.download = filename;
     anchor.click();
-    // Revoking during the click can cancel the download in some browsers
-    setTimeout(() => URL.revokeObjectURL(url));
+    // Revoking immediately can cancel the download in Safari and WebKit
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function exportPlan() {
@@ -295,12 +367,12 @@
       JSON.stringify({ year, plans, employment }, null, 2),
       `absence-fy${year}.json`,
     );
-    status = "Plan exported as a JSON backup.";
+    announce("Plan exported as a JSON backup.");
   }
 
   function downloadUnreadable() {
     download(unreadable, "absence-unreadable-saved-data.json");
-    status = "Unreadable saved data downloaded.";
+    announce("Unreadable saved data downloaded.");
   }
 
   async function importPlan(event) {
@@ -308,7 +380,18 @@
     event.currentTarget.value = "";
     if (!file) return;
     importError = "";
-    const data = parseSaved(await file.text());
+    if (file.size > MAX_IMPORT_BYTES) {
+      importError = `${file.name} is too large to be an Absence backup. Your plans have not changed.`;
+      return;
+    }
+    let text;
+    try {
+      text = await file.text();
+    } catch {
+      importError = `Could not read ${file.name}. Your plans have not changed.`;
+      return;
+    }
+    const data = parseSaved(text);
     if (!data) {
       importError = `${file.name} is not a valid Absence backup. Your plans have not changed.`;
       return;
@@ -320,13 +403,31 @@
       )
     )
       return;
+    const serialized = JSON.stringify({
+      year: data.year,
+      plans: data.plans,
+      employment: data.employment,
+    });
+    let saved = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized);
+      lastSaved = serialized;
+      saved = true;
+    } catch {
+      storageError =
+        "Imported for this visit, but browser storage could not save it. Export a backup to keep your changes.";
+    }
     plans = data.plans;
     year = data.year;
     employment = data.employment;
-    unreadable = "";
-    storageError = "";
-    ready = true;
-    status = `Imported ${count} ${count === 1 ? "plan" : "plans"} from ${file.name}.`;
+    if (saved) {
+      unreadable = "";
+      storageError = "";
+      ready = true;
+    }
+    announce(
+      `Imported ${count} ${count === 1 ? "plan" : "plans"} from ${file.name}.`,
+    );
   }
 </script>
 
@@ -336,16 +437,16 @@
 </svelte:head>
 
 <header class="site-header">
-  <a class="brand" href="./" aria-label="Absence home"
+  <span class="brand"
     ><span class="brand-mark">a<span>↗</span></span>absence<span
       class="brand-dot">.</span
-    ></a
+    ></span
   >
   <span class="header-divider"></span>
   <span class="header-caption">A little space for time away</span>
   <div class="header-right">
     <span class="local-note"
-      ><span class="status-dot"></span>{storageError
+      ><span class="status-dot" class:warning={Boolean(storageError)}></span>{storageError
         ? "Storage needs attention"
         : "Saved on this device"}</span
     >
@@ -429,11 +530,17 @@
         {number(used / plan.dayHours)} workdays to look forward to
       </div>
     </article>
-    <article class="stat remaining">
+    <article
+      class="stat remaining"
+      class:overdrawn={plan.opening !== null && closing < 0}
+    >
       <div class="stat-label">
         Projected year-end <Icon name="leaf" size={17} />
       </div>
-      <div class:negative={closing < 0} class="stat-value">
+      <div
+        class:negative={plan.opening !== null && closing < 0}
+        class="stat-value"
+      >
         {balanceNumber(closing)}{#if plan.opening !== null}<span>hrs</span>{/if}
       </div>
       <div class="stat-description">
@@ -463,7 +570,7 @@
           class="icon-button"
           aria-label="Previous fiscal year"
           onclick={() => changeYear(year - 1)}
-          disabled={year <= 2001}
+          disabled={year <= MIN_YEAR}
           ><span class="rotate"><Icon name="chevron" size={15} /></span></button
         ><span
           >Jul {year - 1} <span class="range-arrow">→</span> Jun {year}</span
@@ -471,7 +578,7 @@
           class="icon-button"
           aria-label="Next fiscal year"
           onclick={() => changeYear(year + 1)}
-          disabled={year >= 2100}><Icon name="chevron" size={15} /></button
+          disabled={year >= MAX_YEAR}><Icon name="chevron" size={15} /></button
         >
       </div>
     </div>
@@ -492,7 +599,7 @@
             ><th scope="col" class="calendar-year-col"
               ><span class="sr-only">Calendar year</span></th
             ><th scope="col" class="month-col">MONTH</th
-            >{#each Array.from({ length: 37 }) as _, index}<th
+            >{#each Array.from({ length: 37 }) as _, index (index)}<th
                 scope="col"
                 class:weekend={index % 7 > 4}
                 class:week-start={index % 7 === 0}
@@ -509,9 +616,9 @@
             ></tr
           ></thead
         >
-        {#each [0, 6] as half}
+        {#each [0, 6] as half (half)}
           <tbody>
-            {#each months.slice(half, half + 6) as month, localIndex}
+            {#each months.slice(half, half + 6) as month, localIndex (month.name)}
               {@const index = half + localIndex}
               <tr class:quarter-end={[2, 5, 8].includes(index)}>
                 {#if localIndex === 0}<th
@@ -522,7 +629,7 @@
                 <th scope="row" class="month-col"
                   ><span class="month-name">{month.name}</span></th
                 >
-                {#each Array.from({ length: 37 }) as _, slot}
+                {#each Array.from({ length: 37 }) as _, slot (slot)}
                   {@const day = month.days[slot - month.offset]}
                   <td
                     class="day-cell"
@@ -534,7 +641,7 @@
                         class:pto={day.entry?.type === "pto"}
                         class:holiday={day.entry?.type === "holiday"}
                         class:today={day.key === today}
-                        disabled={day.weekend}
+                        disabled={day.weekend && !day.entry}
                         onclick={() => openEditor(day.key)}
                         aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === "pto" ? `${day.entry.hours} hours PTO` : "holiday"}${day.entry.note ? `, ${day.entry.note}` : ""}` : ", no time off"}`}
                         title={day.entry?.note ||
@@ -561,7 +668,7 @@
                   >{month.used ? number(month.used) : "·"}</td
                 ><td
                   class="balance end-balance"
-                  class:negative={month.closing < 0}
+                  class:negative={plan.opening !== null && month.closing < 0}
                   ><span>{balanceNumber(month.closing)}</span></td
                 >
               </tr>
@@ -571,15 +678,17 @@
         <tfoot
           ><tr
             ><th scope="row" colspan="39"
-              ><span class="footer-label">THE FULL PICTURE</span><span
-                class="footer-detail"
-                >12 months · {holidays} holidays · {number(earned)} hours earned</span
+              ><span class="footer-summary"
+                ><span class="footer-label">THE FULL PICTURE</span><span
+                  class="footer-detail"
+                  >12 months · {holidays} holidays · {number(earned)} hours earned</span
+                ></span
               ></th
             ><td class="balance">{balanceNumber(plan.opening)}</td><td
               class="balance earned-balance">{number(earned)}</td
             ><td class="balance has-used">{number(used)}</td><td
               class="balance end-balance"
-              class:negative={closing < 0}
+              class:negative={plan.opening !== null && closing < 0}
               ><span>{balanceNumber(closing)}</span></td
             ></tr
           ></tfoot
@@ -626,7 +735,7 @@
       >
         <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
         <div class="chart-bars">
-          {#each months as month}<div class="chart-column">
+          {#each months as month (month.name)}<div class="chart-column">
               <span
                 class:negative={month.closing < 0}
                 title={`${balanceNumber(month.closing)} hours`}
@@ -693,7 +802,9 @@
       <label class:active={formType === "pto"}
         ><input type="radio" bind:group={formType} value="pto" /> Planned PTO</label
       ><label class:active={formType === "holiday"}
-        ><input type="radio" bind:group={formType} value="holiday" /> Impromptu Holiday</label
+        ><input type="radio" bind:group={formType} value="holiday" /> {editingHoliday
+          ? "Paid holiday"
+          : "Impromptu Holiday"}</label
       >
     </div>
     <div class="form-row">
@@ -722,9 +833,9 @@
         >Hours per workday<input
           type="number"
           bind:value={formHours}
-          min="0.25"
+          min="0.01"
           max="24"
-          step="0.25"
+          step="any"
           required
         /></label
       >{/if}
@@ -735,7 +846,9 @@
         maxlength="200"
         placeholder={formType === "pto"
           ? "A trip, a slow morning, a fresh start…"
-          : "Impromptu Holiday name"}
+          : editingHoliday
+            ? "Holiday name"
+            : "Impromptu Holiday name"}
       /></label
     >
     <p class="form-help">
@@ -756,7 +869,9 @@
         >{/if}<button class="primary-button" type="submit"
         ><Icon name="check" size={16} /> Save {formType === "pto"
           ? "time off"
-          : "Impromptu Holiday"}</button
+          : editingHoliday
+            ? "holiday"
+            : "Impromptu Holiday"}</button
       >
     </div>
   </form>
@@ -774,8 +889,8 @@
     </div>
     <h2 id="settings-title">Your plan, your pace.</h2>
     <p class="modal-description">
-      Set the numbers for FY{String(year).slice(-2)}. Balances update across the
-      year.
+      Set the numbers for FY{String(settingsYear).slice(-2)}. Balances update
+      across the year.
     </p>
     <label
       >Opening balance in July (hours)<input
@@ -801,9 +916,9 @@
     <label
       >Hours in a workday<input
         type="number"
-        min="0.25"
+        min="0.01"
         max="24"
-        step="0.25"
+        step="any"
         required
         bind:value={dayHours}
       /></label

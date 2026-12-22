@@ -2,6 +2,7 @@ import { createReferencePlan as createPlan } from "./reference-plan.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  defaultFiscalYear,
   projectYear,
   datesBetween,
   updateEntries,
@@ -90,7 +91,20 @@ test("saved data and backups parse only when every plan is valid", () => {
     JSON.stringify({ year: 2029, plans }),
     JSON.stringify({ year: 2027, plans: [createPlan(2027)] }),
     JSON.stringify({ year: 2027, plans: { 2028: createPlan(2027) } }),
+    JSON.stringify({ year: 2027, plans: { "02027": createPlan(2027) } }),
+    JSON.stringify({ year: 2027, plans: { " 2027 ": createPlan(2027) } }),
     JSON.stringify({ year: 2027, plans, employment: { hireMonth: "2020" } }),
   ])
     assert.equal(parseSaved(text), null, text);
+});
+
+test("defaultFiscalYear flips on July 1 and clamps to supported bounds", () => {
+  assert.equal(defaultFiscalYear(new Date("2027-06-30T12:00:00")), 2027);
+  assert.equal(defaultFiscalYear(new Date("2027-07-01T12:00:00")), 2028);
+  assert.equal(defaultFiscalYear(new Date("1995-01-15T12:00:00")), 2001);
+  assert.equal(defaultFiscalYear(new Date("2150-08-01T12:00:00")), 2100);
+});
+
+test("validatePlan rejects fiscal year 2000 below the UI floor", () => {
+  assert.equal(validatePlan({ ...createPlan(2027), year: 2000 }), false);
 });

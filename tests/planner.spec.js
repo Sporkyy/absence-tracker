@@ -107,10 +107,58 @@ test("settings accept balances that are not quarter-hour multiples", async ({
     .click();
   await page.getByLabel("Opening balance in July (hours)").fill("45.33");
   await page.getByLabel("Monthly accrual (hours)").fill("6.67");
+  await page.getByLabel("Hours in a workday").fill("7.6");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   // 45.33 + 12 × 6.67 − 160
   await expect(page.locator(".remaining .stat-value")).toHaveText("-34.63hrs");
+});
+
+test("editor accepts non-quarter-hour PTO entries", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "July 2, 2026, no time off", exact: true })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Edit your day." });
+  await editor.getByLabel("Hours per workday").fill("1.33");
+  await editor.getByRole("button", { name: "Save time off" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("73.67hrs");
+});
+
+test("unreadable tab recovers when another tab imports a valid backup", async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem(key, value);
+        sessionStorage.setItem("seeded", "yes");
+      }
+    },
+    { key: STORAGE_KEY, value: "{" },
+  );
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(
+    "Saved data could not be loaded",
+  );
+  const second = await context.newPage();
+  await second.goto("/");
+  await expect(second.getByRole("alert")).toContainText(
+    "Saved data could not be loaded",
+  );
+  const plan = createPlan(2028);
+  plan.opening = 40;
+  second.once("dialog", (dialog) => dialog.accept());
+  await second.getByLabel("Import plan backup").setInputFiles({
+    name: "recovery.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ year: 2028, plans: { 2028: plan } })),
+  });
+  await expect(second.locator(".remaining .stat-value")).toHaveText("184hrs");
+  await expect(page.locator(".remaining .stat-value")).toHaveText("184hrs");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await second.close();
 });
 
 test("screenshot plan renders, edits propagate, and changes survive reload", async ({

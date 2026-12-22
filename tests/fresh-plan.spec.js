@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("fresh years require a balance, preserve saved years, and allow impromptu holidays", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-10-28T12:00:00"));
   await page.goto("/");
   await expect(page.locator(".blue-text")).toHaveText("0hrs");
   await expect(page.locator(".remaining .stat-value")).toContainText("Pending");
@@ -46,6 +47,7 @@ for (const theme of ["light", "dark"]) {
     test(`calendar year groups in ${theme} at ${width}px`, async ({
       page,
     }, testInfo) => {
+      await page.clock.setFixedTime(new Date("2026-10-28T12:00:00"));
       await page.setViewportSize({ width, height: 1100 });
       await page.emulateMedia({ colorScheme: theme });
       await page.goto("/");
@@ -72,3 +74,30 @@ for (const theme of ["light", "dark"]) {
     });
   }
 }
+
+test("pending balances do not show negative styling and scheduled holidays use paid holiday labels", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-28T12:00:00"));
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "July 2, 2026, no time off", exact: true })
+    .click();
+  await page.getByLabel("Hours per workday").fill("24");
+  await page.getByRole("button", { name: "Save time off" }).click();
+  await expect(page.locator(".remaining .stat-value")).toHaveText("Pending");
+  await expect(page.locator(".remaining .stat-value")).not.toHaveClass(
+    /negative/,
+  );
+  await expect(page.locator(".end-balance.negative")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /July 3, 2026, holiday/ })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Edit your day." });
+  await expect(
+    editor.getByRole("radio", { name: "Paid holiday", exact: true }),
+  ).toBeChecked();
+  await expect(
+    editor.getByRole("button", { name: "Save holiday", exact: true }),
+  ).toBeVisible();
+});
