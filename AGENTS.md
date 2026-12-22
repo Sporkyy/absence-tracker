@@ -6,9 +6,7 @@ Absence is a personal PTO calendar and balance planner, replacing a Google Sheet
 application built with Svelte 5, plain JavaScript ES modules, and Vite. Node.js is for development
 and testing. There is no backend, account system, or Google Sheets integration.
 
-`CLAUDE.md` is a relative symbolic link to `AGENTS.md`. Keep one authoritative copy of these
-instructions; do not replace the link with a separate file. See [README.md](README.md) for setup and
-user-facing behavior.
+See [README.md](README.md) for setup and user-facing behavior.
 
 ## Git operations
 
@@ -35,7 +33,8 @@ or weaken checks to get a change through.
 ## Source map
 
 - `src/App.svelte`: planner UI, dialogs, Svelte state, browser persistence, and theme preference.
-- `src/lib/planner.js`: pure date, entry, validation, and balance calculations; FY27 seed data.
+- `src/lib/planner.js`: pure date, entry, validation, and balance calculations; fiscal-year bounds.
+- `tests/reference-plan.js`: FY27 reference spreadsheet fixture for regression tests.
 - `src/lib/accrual.js` and `src/AccrualSettings.svelte`: service counts, monthly staff rates, policy
   choices, milestone dates, and the shared employment schedule editor.
 - `src/app.css`: layout and component styling, with existing light colors as variable fallbacks.
@@ -48,7 +47,10 @@ or weaken checks to get a change through.
 - `tests/*.test.js`: Node calculation and validation tests.
 - `tests/*.spec.js`: Playwright browser, persistence, theme, contrast, and responsive tests.
 - `playwright.config.js`: browser test setup and local Vite server lifecycle.
-- `.vscode/tasks.json`: **Start development server**, using the existing `npm run dev` script.
+- `.vscode/extensions.json`, `.vscode/settings.json`, and `.vscode/tasks.json`: recommended
+  extensions, Prettier format-on-save, Stylelint validation, and local tasks.
+- `stylelint.config.mjs`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`,
+  `.markdownlint.json`, `.editorconfig`, and `Makefile`: local lint, format, and task tooling.
 
 Do not edit or commit generated `dist/`, `node_modules/`, or browser test output. Keep actual
 browser-saved plans and exported backups out of source control; the intentional FY27 seed is already
@@ -104,22 +106,25 @@ npm ci
 npm run dev
 npm test
 npm run check
+npm run lint
+npm run format
 npm run build
 npm run test:e2e
 git diff --check
 ```
+
+`Makefile` wraps these same local commands (`make bootstrap`, `make test`, `make check`,
+`make lint`, `make format`, `make format-md`, `make build`, `make test-e2e`). `npm run check` runs
+Prettier, `markdownlint`, ESLint (`--max-warnings 0`), Stylelint (`stylelint-config-recess-order`
+across `src/**/*.{css,svelte}`), and `svelte-check --fail-on-warnings`.
 
 Install Playwright's Chromium with `npx playwright install chromium` when needed, or use the
 installed Chrome path described in [README.md](README.md#verification). Browser tests start Vite and
 reuse an existing local server outside CI. Build success alone does not verify UI behavior.
 
 Run checks appropriate to the change. For behavior changes, add a focused regression, then run the
-calculation tests, Svelte checks, build, and affected browser tests. Report failures and runtime
-gaps accurately. Documentation-only edits need formatting, link/symlink checks, and diff review.
-
-Follow existing Prettier formatting, using `prettier-plugin-svelte` for Svelte files. This project
-currently has no formatting or lint scripts and no Makefile; do not assume sibling projects'
-commands exist here. Keep unrelated formatting out of functional changes.
+calculation tests, `npm run check`, build, and affected browser tests. Report failures and runtime
+gaps accurately. Documentation-only edits need `npm run lint:md`, link checks, and diff review.
 
 Use Context7 for current framework, library, API, configuration, and CLI documentation: resolve the
 library ID first, then query the specific concept. It is unnecessary for pure business logic,

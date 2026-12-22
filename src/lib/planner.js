@@ -2,28 +2,28 @@ import {
   monthlyAccrual,
   validateEmployment,
   normalizeEmployment,
-} from "./accrual.js";
+} from './accrual.js';
 
-export const STORAGE_KEY = "absence-planner-v1";
+export const STORAGE_KEY = 'absence-planner-v1';
 export const MIN_YEAR = 2001;
 export const MAX_YEAR = 2100;
-export const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+export const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export function defaultFiscalYear(date = new Date()) {
   const year =
     date.getMonth() >= 6 ? date.getFullYear() + 1 : date.getFullYear();
   return Math.min(MAX_YEAR, Math.max(MIN_YEAR, year));
 }
-export const dateKey = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-export const parseDate = (key) => new Date(`${key}T12:00:00`);
-export const formatDate = (key) =>
-  parseDate(key).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
+export const dateKey = date =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export const parseDate = key => new Date(`${key}T12:00:00`);
+export const formatDate = key =>
+  parseDate(key).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
   });
-export const fiscalBounds = (year) => ({
+export const fiscalBounds = year => ({
   start: `${year - 1}-07-01`,
   end: `${year}-06-30`,
 });
@@ -45,7 +45,7 @@ export function updateEntries(entries, dates, value) {
   const updated = { ...entries };
   for (const key of dates) {
     if (!value) delete updated[key];
-    else if (value.type === "holiday" || updated[key]?.type !== "holiday")
+    else if (value.type === 'holiday' || updated[key]?.type !== 'holiday')
       updated[key] = { ...value };
   }
   return updated;
@@ -69,9 +69,9 @@ export function holidayEntries(fiscalYear) {
   const add = (date, note) => {
     const key = dateKey(date);
     if (key >= bounds.start && key <= bounds.end)
-      entries[key] = { type: "holiday", hours: 0, note };
+      entries[key] = { type: 'holiday', hours: 0, note };
   };
-  const observed = (date) => {
+  const observed = date => {
     if (date.getDay() === 6) date.setDate(date.getDate() - 1);
     else if (date.getDay() === 0) date.setDate(date.getDate() + 1);
     return date;
@@ -102,17 +102,17 @@ export function holidayEntries(fiscalYear) {
     const easter = h + l - 7 * m + 114;
     add(
       new Date(year, Math.floor(easter / 31) - 1, (easter % 31) - 1, 12),
-      "Good Friday",
+      'Good Friday',
     );
     const memorial = new Date(year, 4, 31, 12);
     memorial.setDate(31 - ((memorial.getDay() + 6) % 7));
-    add(memorial, "Memorial Day");
-    add(observed(new Date(year, 6, 4, 12)), "Independence Day");
-    add(nth(year, 8, 1, 1), "Labor Day");
+    add(memorial, 'Memorial Day');
+    add(observed(new Date(year, 6, 4, 12)), 'Independence Day');
+    add(nth(year, 8, 1, 1), 'Labor Day');
     const thanksgiving = nth(year, 10, 4, 4);
-    add(thanksgiving, "Thanksgiving Day");
+    add(thanksgiving, 'Thanksgiving Day');
     thanksgiving.setDate(thanksgiving.getDate() + 1);
-    add(thanksgiving, "Thanksgiving Day");
+    add(thanksgiving, 'Thanksgiving Day');
     const christmas = observed(new Date(year, 11, 25, 12));
     const eve = new Date(christmas);
     do {
@@ -123,7 +123,7 @@ export function holidayEntries(fiscalYear) {
     for (const key of datesBetween(dateKey(start), dateKey(end)))
       add(
         parseDate(key),
-        key <= dateKey(eve) ? "Christmas Eve" : "Christmas Day",
+        key <= dateKey(eve) ? 'Christmas Eve' : 'Christmas Day',
       );
   }
   return entries;
@@ -149,7 +149,7 @@ export function projectYear(plan, employment = null) {
       };
     });
     const used = days.reduce(
-      (total, day) => total + (day.entry?.type === "pto" ? day.entry.hours : 0),
+      (total, day) => total + (day.entry?.type === 'pto' ? day.entry.hours : 0),
       0,
     );
     const opening = balance;
@@ -165,8 +165,8 @@ export function projectYear(plan, employment = null) {
       Number.EPSILON * Math.max(1, Math.abs(opening), accrual, used) * 12;
     if (Math.abs(balance) < roundoff) balance = 0;
     return {
-      name: first.toLocaleDateString("en-US", { month: "long" }),
-      short: first.toLocaleDateString("en-US", { month: "short" }),
+      name: first.toLocaleDateString('en-US', { month: 'long' }),
+      short: first.toLocaleDateString('en-US', { month: 'short' }),
       year: first.getFullYear(),
       offset: (first.getDay() + 6) % 7,
       days,
@@ -200,7 +200,7 @@ export function validatePlan(plan) {
     return false;
   if (
     !plan.entries ||
-    typeof plan.entries !== "object" ||
+    typeof plan.entries !== 'object' ||
     Array.isArray(plan.entries)
   )
     return false;
@@ -219,12 +219,12 @@ export function validatePlan(plan) {
       return false;
     return (
       entry &&
-      ["pto", "holiday"].includes(entry.type) &&
+      ['pto', 'holiday'].includes(entry.type) &&
       Number.isFinite(entry.hours) &&
       entry.hours >= 0 &&
       entry.hours <= 24 &&
-      (entry.type !== "pto" || entry.hours > 0) &&
-      typeof entry.note === "string"
+      (entry.type !== 'pto' || entry.hours > 0) &&
+      typeof entry.note === 'string'
     );
   });
 }
@@ -239,10 +239,10 @@ export function parseSaved(text) {
   }
   if (
     !data ||
-    typeof data !== "object" ||
+    typeof data !== 'object' ||
     !Number.isInteger(data.year) ||
     !data.plans ||
-    typeof data.plans !== "object" ||
+    typeof data.plans !== 'object' ||
     Array.isArray(data.plans) ||
     !validateEmployment(data.employment) ||
     !Object.values(data.plans).every(validatePlan) ||

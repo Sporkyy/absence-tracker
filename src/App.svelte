@@ -1,12 +1,12 @@
 <script>
-  import { onMount } from "svelte";
-  import Icon from "./Icon.svelte";
-  import AccrualSettings from "./AccrualSettings.svelte";
+  import { onMount } from 'svelte';
+  import Icon from './Icon.svelte';
+  import AccrualSettings from './AccrualSettings.svelte';
   import {
     validateEmployment,
     formatMonth,
     normalizeEmployment,
-  } from "./lib/accrual.js";
+  } from './lib/accrual.js';
   import {
     STORAGE_KEY,
     MIN_YEAR,
@@ -21,70 +21,71 @@
     parseSaved,
     formatDate,
     dateKey,
-  } from "./lib/planner.js";
+  } from './lib/planner.js';
 
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+  const slots = Array.from({ length: 37 }, (_, i) => i);
   const initialYear = defaultFiscalYear();
   let plans = $state({ [initialYear]: createPlan(initialYear) });
   let year = $state(initialYear);
   let ready = $state(false);
-  let storageError = $state("");
+  let storageError = $state('');
   // Stored text that failed validation, kept so it can be downloaded for recovery
-  let unreadable = $state("");
-  let importError = $state("");
+  let unreadable = $state('');
+  let importError = $state('');
   let importInput;
-  let status = $state("");
+  let status = $state('');
   let statusTimer;
-  let lastSaved = "";
-  let theme = $state(document.documentElement.dataset.theme || "system");
+  let lastSaved = '';
+  let theme = $state(document.documentElement.dataset.theme || 'system');
   let systemDark = $state(
-    window.matchMedia("(prefers-color-scheme: dark)").matches,
+    window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
-  let themeError = $state("");
-  let dark = $derived(theme === "dark" || (theme === "system" && systemDark));
+  let themeError = $state('');
+  let dark = $derived(theme === 'dark' || (theme === 'system' && systemDark));
   let editor;
   let settings;
-  let formStart = $state("");
-  let formEnd = $state("");
-  let formType = $state("pto");
+  let formStart = $state('');
+  let formEnd = $state('');
+  let formType = $state('pto');
   let formHours = $state(8);
-  let formNote = $state("");
-  let formError = $state("");
-  let editingKey = $state("");
+  let formNote = $state('');
+  let formError = $state('');
+  let editingKey = $state('');
   let settingsYear = $state(initialYear);
   let opening = $state(undefined);
   let accrual = $state(12);
   let dayHours = $state(8);
-  let settingsError = $state("");
+  let settingsError = $state('');
   let employment = $state(null);
   let employmentDraft = $state(null);
 
   let today = $state(dateKey(new Date()));
   let plan = $derived(plans[year]);
   let editingHoliday = $derived(
-    Boolean(editingKey && plan.entries[editingKey]?.type === "holiday"),
+    Boolean(editingKey && plan.entries[editingKey]?.type === 'holiday'),
   );
   let months = $derived(projectYear(plan, employment));
   let earned = $derived(
     months.reduce((total, month) => total + month.accrual, 0),
   );
-  let minAccrual = $derived(Math.min(...months.map((month) => month.accrual)));
-  let maxAccrual = $derived(Math.max(...months.map((month) => month.accrual)));
+  let minAccrual = $derived(Math.min(...months.map(month => month.accrual)));
+  let maxAccrual = $derived(Math.max(...months.map(month => month.accrual)));
   let bounds = $derived(fiscalBounds(year));
   let used = $derived(months.reduce((total, month) => total + month.used, 0));
   let closing = $derived(months[11].closing);
   let lowest = $derived(
-    Math.min(plan.opening, ...months.map((month) => month.closing)),
+    Math.min(plan.opening, ...months.map(month => month.closing)),
   );
   let chartMax = $derived(
-    Math.max(1, plan.opening, ...months.map((month) => month.closing)) * 1.12,
+    Math.max(1, plan.opening, ...months.map(month => month.closing)) * 1.12,
   );
   let holidays = $derived(
-    Object.values(plan.entries).filter((entry) => entry.type === "holiday")
+    Object.values(plan.entries).filter(entry => entry.type === 'holiday')
       .length,
   );
-  const balanceNumber = (n) => (plan.opening === null ? "Pending" : number(n));
-  const number = (n) => (Number(n.toFixed(2)) || 0).toLocaleString("en-US");
+  const balanceNumber = n => (plan.opening === null ? 'Pending' : number(n));
+  const number = n => (Number(n.toFixed(2)) || 0).toLocaleString('en-US');
 
   function getLocalStorage() {
     try {
@@ -97,7 +98,7 @@
   function announce(message) {
     clearTimeout(statusTimer);
     if (status === message) {
-      status = "";
+      status = '';
       statusTimer = setTimeout(() => {
         status = message;
       }, 0);
@@ -107,27 +108,27 @@
   }
 
   onMount(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
     const followSystem = () => {
       systemDark = media.matches;
     };
     const refreshToday = () => {
-      if (document.visibilityState === "visible") today = dateKey(new Date());
+      if (document.visibilityState === 'visible') today = dateKey(new Date());
     };
-    const syncTheme = (event) => {
+    const syncTheme = event => {
       const storage = getLocalStorage();
       if (
         storage &&
         event.storageArea === storage &&
-        (event.key === "absence-theme" || event.key === null)
+        (event.key === 'absence-theme' || event.key === null)
       ) {
-        theme = ["light", "dark"].includes(event.newValue)
+        theme = ['light', 'dark'].includes(event.newValue)
           ? event.newValue
-          : "system";
+          : 'system';
       }
     };
     // Adopt plans saved in another tab so this tab's next save cannot discard them
-    const syncPlans = (event) => {
+    const syncPlans = event => {
       const storage = getLocalStorage();
       if (
         (!ready && !unreadable) ||
@@ -142,8 +143,8 @@
       lastSaved = event.newValue;
       plans = data.plans;
       employment = data.employment;
-      unreadable = "";
-      storageError = "";
+      unreadable = '';
+      storageError = '';
       ready = true;
       const dialogOpen = Boolean(editor?.open || settings?.open);
       if (!dialogOpen) {
@@ -158,39 +159,39 @@
       ) {
         settings.close();
       }
-      announce("Plan updated from another tab.");
+      announce('Plan updated from another tab.');
     };
-    media.addEventListener("change", followSystem);
-    window.addEventListener("storage", syncTheme);
-    window.addEventListener("storage", syncPlans);
-    window.addEventListener("focus", refreshToday);
-    document.addEventListener("visibilitychange", refreshToday);
+    media.addEventListener('change', followSystem);
+    window.addEventListener('storage', syncTheme);
+    window.addEventListener('storage', syncPlans);
+    window.addEventListener('focus', refreshToday);
+    document.addEventListener('visibilitychange', refreshToday);
     return () => {
       clearTimeout(statusTimer);
-      media.removeEventListener("change", followSystem);
-      window.removeEventListener("storage", syncTheme);
-      window.removeEventListener("storage", syncPlans);
-      window.removeEventListener("focus", refreshToday);
-      document.removeEventListener("visibilitychange", refreshToday);
+      media.removeEventListener('change', followSystem);
+      window.removeEventListener('storage', syncTheme);
+      window.removeEventListener('storage', syncPlans);
+      window.removeEventListener('focus', refreshToday);
+      document.removeEventListener('visibilitychange', refreshToday);
     };
   });
 
   $effect(() => {
-    if (theme === "system") delete document.documentElement.dataset.theme;
+    if (theme === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="color-scheme"]').content =
-      theme === "system" ? "light dark" : theme;
+      theme === 'system' ? 'light dark' : theme;
   });
 
   function changeTheme(event) {
     theme = event.currentTarget.value;
-    themeError = "";
+    themeError = '';
     try {
-      if (theme === "system") localStorage.removeItem("absence-theme");
-      else localStorage.setItem("absence-theme", theme);
+      if (theme === 'system') localStorage.removeItem('absence-theme');
+      else localStorage.setItem('absence-theme', theme);
     } catch {
       themeError =
-        "Your theme changed for this visit, but the browser could not save your preference.";
+        'Your theme changed for this visit, but the browser could not save your preference.';
     }
   }
 
@@ -200,7 +201,7 @@
       stored = localStorage.getItem(STORAGE_KEY);
     } catch {
       storageError =
-        "Browser storage is unavailable, so changes last only for this visit. Export a backup to keep them.";
+        'Browser storage is unavailable, so changes last only for this visit. Export a backup to keep them.';
       return;
     }
     if (stored) {
@@ -208,7 +209,7 @@
       if (!data) {
         unreadable = stored;
         storageError =
-          "Saved data could not be loaded, so it has been left untouched and changes are not being saved. A fresh plan is shown.";
+          'Saved data could not be loaded, so it has been left untouched and changes are not being saved. A fresh plan is shown.';
         return;
       }
       // Keep the raw string so legacy normalization still persists once on load
@@ -226,10 +227,10 @@
       try {
         localStorage.setItem(STORAGE_KEY, data);
         lastSaved = data;
-        storageError = "";
+        storageError = '';
       } catch {
         storageError =
-          "Browser storage is unavailable. Export a backup to keep your changes.";
+          'Browser storage is unavailable. Export a backup to keep your changes.';
       }
     }
   });
@@ -241,17 +242,17 @@
     announce(`Fiscal year ${next} selected.`);
   }
 
-  function openEditor(key = "") {
+  function openEditor(key = '') {
     editingKey = key;
     const entry = plan.entries[key];
     formStart =
       key ||
       (today >= bounds.start && today <= bounds.end ? today : bounds.start);
     formEnd = formStart;
-    formType = entry?.type ?? "pto";
-    formHours = entry?.type === "pto" ? entry.hours : plan.dayHours;
-    formNote = entry?.note ?? "";
-    formError = "";
+    formType = entry?.type ?? 'pto';
+    formHours = entry?.type === 'pto' ? entry.hours : plan.dayHours;
+    formNote = entry?.note ?? '';
+    formError = '';
     editor.showModal();
   }
 
@@ -263,26 +264,26 @@
       formStart > formEnd
     ) {
       formError =
-        "Choose a date range within this fiscal year, with the end on or after the start.";
+        'Choose a date range within this fiscal year, with the end on or after the start.';
       return;
     }
     const dates = datesBetween(formStart, formEnd);
     const editable = dates.filter(
-      (key) =>
-        formType === "holiday" ||
+      key =>
+        formType === 'holiday' ||
         key === editingKey ||
-        plan.entries[key]?.type !== "holiday",
+        plan.entries[key]?.type !== 'holiday',
     );
     if (!editable.length) {
       formError =
-        "This range has no available workdays. Weekends and existing holidays are excluded.";
+        'This range has no available workdays. Weekends and existing holidays are excluded.';
       return;
     }
     if (
-      formType === "pto" &&
+      formType === 'pto' &&
       (!Number.isFinite(formHours) || formHours <= 0 || formHours > 24)
     ) {
-      formError = "Enter PTO hours greater than 0 and no more than 24.";
+      formError = 'Enter PTO hours greater than 0 and no more than 24.';
       return;
     }
     // Editing can move an entry or explicitly convert a holiday to PTO.
@@ -290,13 +291,13 @@
     if (editingKey) delete entries[editingKey];
     plan.entries = updateEntries(entries, dates, {
       type: formType,
-      hours: formType === "holiday" ? 0 : formHours,
+      hours: formType === 'holiday' ? 0 : formHours,
       note: formNote.trim(),
     });
     announce(
       editable.length === 1
-        ? `${formType === "pto" ? "PTO" : "Holiday"} saved for ${formatDate(editable[0])}.`
-        : `${editable.length} ${formType === "pto" ? "PTO" : "holiday"} days saved.`,
+        ? `${formType === 'pto' ? 'PTO' : 'Holiday'} saved for ${formatDate(editable[0])}.`
+        : `${editable.length} ${formType === 'pto' ? 'PTO' : 'holiday'} days saved.`,
     );
     editor.close();
   }
@@ -315,7 +316,7 @@
     employmentDraft = employment
       ? JSON.parse(JSON.stringify(employment))
       : null;
-    settingsError = "";
+    settingsError = '';
     settings.showModal();
   }
 
@@ -329,12 +330,12 @@
       dayHours > 24
     ) {
       settingsError =
-        "Enter valid balances and a workday between 0 and 24 hours.";
+        'Enter valid balances and a workday between 0 and 24 hours.';
       return;
     }
     if (!validateEmployment(employmentDraft)) {
       settingsError =
-        "Complete the hire month and service levels. Custom levels must start at year 0 and increase without duplicates.";
+        'Complete the hire month and service levels. Custom levels must start at year 0 and increase without duplicates.';
       return;
     }
     plans[settingsYear] = {
@@ -346,15 +347,15 @@
     employment = normalizeEmployment(
       employmentDraft ? JSON.parse(JSON.stringify(employmentDraft)) : null,
     );
-    announce("Plan settings updated.");
+    announce('Plan settings updated.');
     settings.close();
   }
 
   function download(text, filename) {
     const url = URL.createObjectURL(
-      new Blob([text], { type: "application/json" }),
+      new Blob([text], { type: 'application/json' }),
     );
-    const anchor = document.createElement("a");
+    const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = filename;
     anchor.click();
@@ -367,19 +368,19 @@
       JSON.stringify({ year, plans, employment }, null, 2),
       `absence-fy${year}.json`,
     );
-    announce("Plan exported as a JSON backup.");
+    announce('Plan exported as a JSON backup.');
   }
 
   function downloadUnreadable() {
-    download(unreadable, "absence-unreadable-saved-data.json");
-    announce("Unreadable saved data downloaded.");
+    download(unreadable, 'absence-unreadable-saved-data.json');
+    announce('Unreadable saved data downloaded.');
   }
 
   async function importPlan(event) {
     const file = event.currentTarget.files[0];
-    event.currentTarget.value = "";
+    event.currentTarget.value = '';
     if (!file) return;
-    importError = "";
+    importError = '';
     if (file.size > MAX_IMPORT_BYTES) {
       importError = `${file.name} is too large to be an Absence backup. Your plans have not changed.`;
       return;
@@ -399,7 +400,7 @@
     const count = Object.keys(data.plans).length;
     if (
       !confirm(
-        `Replace all fiscal plans in this browser with the ${count} ${count === 1 ? "plan" : "plans"} in ${file.name}?${unreadable ? " The saved data that could not be loaded will be overwritten." : ""}`,
+        `Replace all fiscal plans in this browser with the ${count} ${count === 1 ? 'plan' : 'plans'} in ${file.name}?${unreadable ? ' The saved data that could not be loaded will be overwritten.' : ''}`,
       )
     )
       return;
@@ -415,43 +416,46 @@
       saved = true;
     } catch {
       storageError =
-        "Imported for this visit, but browser storage could not save it. Export a backup to keep your changes.";
+        'Imported for this visit, but browser storage could not save it. Export a backup to keep your changes.';
     }
     plans = data.plans;
     year = data.year;
     employment = data.employment;
     if (saved) {
-      unreadable = "";
-      storageError = "";
+      unreadable = '';
+      storageError = '';
       ready = true;
     }
     announce(
-      `Imported ${count} ${count === 1 ? "plan" : "plans"} from ${file.name}.`,
+      `Imported ${count} ${count === 1 ? 'plan' : 'plans'} from ${file.name}.`,
     );
   }
 </script>
 
 <svelte:head>
   <title>FY{String(year).slice(-2)} planner | Absence</title>
-  <meta name="theme-color" content={dark ? "#151d19" : "#f7f8f4"} />
+  <meta name="theme-color" content={dark ? '#151d19' : '#f7f8f4'} />
 </svelte:head>
 
 <header class="site-header">
-  <span class="brand"
-    ><span class="brand-mark">a<span>↗</span></span>absence<span
-      class="brand-dot">.</span
-    ></span
-  >
+  <span class="brand">
+    <span class="brand-mark">a<span>↗</span></span>absence<span
+      class="brand-dot"
+    >
+      .
+    </span>
+  </span>
   <span class="header-divider"></span>
   <span class="header-caption">A little space for time away</span>
   <div class="header-right">
-    <span class="local-note"
-      ><span class="status-dot" class:warning={Boolean(storageError)}></span>{storageError
-        ? "Storage needs attention"
-        : "Saved on this device"}</span
-    >
+    <span class="local-note">
+      <span class="status-dot" class:warning={Boolean(storageError)}
+      ></span>{storageError
+        ? 'Storage needs attention'
+        : 'Saved on this device'}
+    </span>
     <label class="theme-control">
-      <Icon name={dark ? "moon" : "sun"} size={16} />
+      <Icon name={dark ? 'moon' : 'sun'} size={16} />
       <span class="sr-only">Color theme</span>
       <select value={theme} onchange={changeTheme}>
         <option value="system">System</option>
@@ -462,8 +466,10 @@
     <button
       class="icon-button"
       onclick={openSettings}
-      aria-label="Plan settings"><Icon name="settings" /></button
+      aria-label="Plan settings"
     >
+      <Icon name="settings" />
+    </button>
   </div>
 </header>
 
@@ -472,9 +478,9 @@
   {#if storageError}<div class="notice" role="alert">
       {storageError}
       {#if unreadable}Download it to recover your plans, or import a backup.
-        <button class="text-button" onclick={downloadUnreadable}
-          ><Icon name="download" size={14} /> Download saved data</button
-        >{/if}
+        <button class="text-button" onclick={downloadUnreadable}>
+          <Icon name="download" size={14} /> Download saved data
+        </button>{/if}
     </div>{/if}
   {#if importError}<div class="notice" role="alert">{importError}</div>{/if}
   <section class="intro" aria-labelledby="page-title">
@@ -485,17 +491,17 @@
       <h1 id="page-title">Good things take time <span>off.</span></h1>
       <p>See the whole year. Make a little room for yourself.</p>
     </div>
-    <button class="primary-button" onclick={() => openEditor()}
-      ><Icon name="plus" size={17} /> Plan time off</button
-    >
+    <button class="primary-button" onclick={() => openEditor()}>
+      <Icon name="plus" size={17} /> Plan time off
+    </button>
   </section>
 
   {#if plan.opening === null}
     <p class="balance-setup">
       Start FY{String(year).slice(-2)} afresh. Enter your own starting balance.
-      <button class="text-button" onclick={openSettings}
-        >Set starting balance</button
-      >
+      <button class="text-button" onclick={openSettings}>
+        Set starting balance
+      </button>
     </p>
   {/if}
 
@@ -505,8 +511,9 @@
         Opening balance <Icon name="calendar" size={16} />
       </div>
       <div class="stat-value">
-        {balanceNumber(plan.opening)}{#if plan.opening !== null}<span>hrs</span
-          >{/if}
+        {balanceNumber(plan.opening)}{#if plan.opening !== null}<span>
+            hrs
+          </span>{/if}
       </div>
       <div class="stat-description">Starting balance for July {year - 1}</div>
     </article>
@@ -545,7 +552,7 @@
       </div>
       <div class="stat-description">
         {plan.opening === null
-          ? "Enter your starting balance in settings"
+          ? 'Enter your starting balance in settings'
           : `${number(closing / plan.dayHours)} workdays left in your pocket`}
       </div>
       <span class="card-decoration" aria-hidden="true">✳</span>
@@ -571,15 +578,18 @@
           aria-label="Previous fiscal year"
           onclick={() => changeYear(year - 1)}
           disabled={year <= MIN_YEAR}
-          ><span class="rotate"><Icon name="chevron" size={15} /></span></button
-        ><span
-          >Jul {year - 1} <span class="range-arrow">→</span> Jun {year}</span
-        ><button
+        >
+          <span class="rotate"><Icon name="chevron" size={15} /></span>
+        </button><span>
+          Jul {year - 1} <span class="range-arrow">→</span> Jun {year}
+        </span><button
           class="icon-button"
           aria-label="Next fiscal year"
           onclick={() => changeYear(year + 1)}
-          disabled={year >= MAX_YEAR}><Icon name="chevron" size={15} /></button
+          disabled={year >= MAX_YEAR}
         >
+          <Icon name="chevron" size={15} />
+        </button>
       </div>
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus this region to scroll the calendar.) -->
@@ -590,32 +600,38 @@
       aria-label="Fiscal year calendar, scroll horizontally on small screens"
     >
       <table class="calendar-table">
-        <caption class="sr-only"
-          >July {year - 1} through June {year}. Select a weekday to edit PTO or
-          holidays. Balances are in hours.</caption
-        >
-        <thead
-          ><tr
-            ><th scope="col" class="calendar-year-col"
-              ><span class="sr-only">Calendar year</span></th
-            ><th scope="col" class="month-col">MONTH</th
-            >{#each Array.from({ length: 37 }) as _, index (index)}<th
+        <caption class="sr-only">
+          July {year - 1} through June {year}. Select a weekday to edit PTO or
+          holidays. Balances are in hours.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="calendar-year-col">
+              <span class="sr-only">Calendar year</span>
+            </th><th scope="col" class="month-col">
+              MONTH
+            </th>{#each slots as index (index)}<th
                 scope="col"
                 class:weekend={index % 7 > 4}
                 class:week-start={index % 7 === 0}
                 class="day-heading"
-                ><span class="sr-only"
-                  >Week {Math.floor(index / 7) + 1},
-                </span>{weekdays[index % 7]}</th
-              >{/each}<th scope="col" class="balance-heading">START</th><th
+              >
+                <span class="sr-only">
+                  Week {Math.floor(index / 7) + 1},
+                </span>{weekdays[index % 7]}
+              </th>{/each}<th scope="col" class="balance-heading">START</th><th
               scope="col"
-              class="balance-heading">EARN</th
-            ><th scope="col" class="balance-heading">USED</th><th
+              class="balance-heading"
+            >
+              EARN
+            </th><th scope="col" class="balance-heading">USED</th><th
               scope="col"
-              class="balance-heading end-heading">END</th
-            ></tr
-          ></thead
-        >
+              class="balance-heading end-heading"
+            >
+              END
+            </th>
+          </tr>
+        </thead>
         {#each [0, 6] as half (half)}
           <tbody>
             {#each months.slice(half, half + 6) as month, localIndex (month.name)}
@@ -624,12 +640,14 @@
                 {#if localIndex === 0}<th
                     scope="rowgroup"
                     rowspan="6"
-                    class="calendar-year-col"><span>{month.year}</span></th
-                  >{/if}
-                <th scope="row" class="month-col"
-                  ><span class="month-name">{month.name}</span></th
-                >
-                {#each Array.from({ length: 37 }) as _, slot (slot)}
+                    class="calendar-year-col"
+                  >
+                    <span>{month.year}</span>
+                  </th>{/if}
+                <th scope="row" class="month-col">
+                  <span class="month-name">{month.name}</span>
+                </th>
+                {#each slots as slot (slot)}
                   {@const day = month.days[slot - month.offset]}
                   <td
                     class="day-cell"
@@ -638,61 +656,69 @@
                   >
                     {#if day}<button
                         class="day-button"
-                        class:pto={day.entry?.type === "pto"}
-                        class:holiday={day.entry?.type === "holiday"}
+                        class:pto={day.entry?.type === 'pto'}
+                        class:holiday={day.entry?.type === 'holiday'}
                         class:today={day.key === today}
                         disabled={day.weekend && !day.entry}
                         onclick={() => openEditor(day.key)}
-                        aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === "pto" ? `${day.entry.hours} hours PTO` : "holiday"}${day.entry.note ? `, ${day.entry.note}` : ""}` : ", no time off"}`}
+                        aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === 'pto' ? `${day.entry.hours} hours PTO` : 'holiday'}${day.entry.note ? `, ${day.entry.note}` : ''}` : ', no time off'}`}
                         title={day.entry?.note ||
-                          (day.entry?.type === "pto"
+                          (day.entry?.type === 'pto'
                             ? `${day.entry.hours} hours PTO`
-                            : day.entry?.type === "holiday"
-                              ? "Holiday"
-                              : "Plan time off")}
-                        ><span class="day-number">{day.number}</span><span
+                            : day.entry?.type === 'holiday'
+                              ? 'Holiday'
+                              : 'Plan time off')}
+                      >
+                        <span class="day-number">{day.number}</span><span
                           class="day-value"
-                          >{day.entry?.type === "pto"
+                        >
+                          {day.entry?.type === 'pto'
                             ? number(day.entry.hours)
-                            : day.entry?.type === "holiday"
-                              ? "H"
-                              : ""}</span
-                        ></button
-                      >{/if}
+                            : day.entry?.type === 'holiday'
+                              ? 'H'
+                              : ''}
+                        </span>
+                      </button>{/if}
                   </td>
                 {/each}
-                <td class="balance opening-balance"
-                  >{balanceNumber(month.opening)}</td
-                ><td class="balance earned-balance">{number(month.accrual)}</td
-                ><td class="balance" class:has-used={month.used > 0}
-                  >{month.used ? number(month.used) : "·"}</td
-                ><td
+                <td class="balance opening-balance">
+                  {balanceNumber(month.opening)}
+                </td><td class="balance earned-balance">
+                  {number(month.accrual)}
+                </td><td class="balance" class:has-used={month.used > 0}>
+                  {month.used ? number(month.used) : '·'}
+                </td><td
                   class="balance end-balance"
                   class:negative={plan.opening !== null && month.closing < 0}
-                  ><span>{balanceNumber(month.closing)}</span></td
                 >
+                  <span>{balanceNumber(month.closing)}</span>
+                </td>
               </tr>
             {/each}
           </tbody>
         {/each}
-        <tfoot
-          ><tr
-            ><th scope="row" colspan="39"
-              ><span class="footer-summary"
-                ><span class="footer-label">THE FULL PICTURE</span><span
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="39">
+              <span class="footer-summary">
+                <span class="footer-label">THE FULL PICTURE</span><span
                   class="footer-detail"
-                  >12 months · {holidays} holidays · {number(earned)} hours earned</span
-                ></span
-              ></th
-            ><td class="balance">{balanceNumber(plan.opening)}</td><td
-              class="balance earned-balance">{number(earned)}</td
-            ><td class="balance has-used">{number(used)}</td><td
+                >
+                  12 months · {holidays} holidays · {number(earned)} hours earned
+                </span>
+              </span>
+            </th><td class="balance">{balanceNumber(plan.opening)}</td><td
+              class="balance earned-balance"
+            >
+              {number(earned)}
+            </td><td class="balance has-used">{number(used)}</td><td
               class="balance end-balance"
               class:negative={plan.opening !== null && closing < 0}
-              ><span>{balanceNumber(closing)}</span></td
-            ></tr
-          ></tfoot
-        >
+            >
+              <span>{balanceNumber(closing)}</span>
+            </td>
+          </tr>
+        </tfoot>
       </table>
     </div>
     <p class="holiday-schedule-note">
@@ -701,13 +727,13 @@
     </p>
     <div class="planner-footer">
       <div class="legend">
-        <span><i class="legend-pto"></i> Planned PTO</span><span
-          ><i class="legend-holiday"></i> Paid holiday</span
-        ><span><i class="legend-weekend"></i> Weekend</span>
+        <span><i class="legend-pto"></i> Planned PTO</span><span>
+          <i class="legend-holiday"></i> Paid holiday
+        </span><span><i class="legend-weekend"></i> Weekend</span>
       </div>
-      <span class="calendar-hint"
-        >Click a weekday to make a plan <Icon name="arrow" size={13} /></span
-      >
+      <span class="calendar-hint">
+        Click a weekday to make a plan <Icon name="arrow" size={13} />
+      </span>
     </div>
   </section>
 
@@ -718,20 +744,18 @@
         <h2 id="forecast-title">A little breathing room.</h2>
         <p>
           {lowest < 0
-            ? "Your plan dips below zero. Adjust your time off or opening balance to get back on track."
+            ? 'Your plan dips below zero. Adjust your time off or opening balance to get back on track.'
             : `Your lowest projected balance is ${number(lowest)} hours. There’s room to enjoy the year.`}
         </p>
-        <span class="forecast-pill" class:warning={lowest < 0}
-          ><Icon name={lowest < 0 ? "calendar" : "check"} size={14} />
-          {lowest < 0
-            ? "Review your balance"
-            : "Your plan stays in balance"}</span
-        >
+        <span class="forecast-pill" class:warning={lowest < 0}>
+          <Icon name={lowest < 0 ? 'calendar' : 'check'} size={14} />
+          {lowest < 0 ? 'Review your balance' : 'Your plan stays in balance'}
+        </span>
       </div>
       <div
         class="balance-chart"
         role="img"
-        aria-label={`Monthly closing balances: ${months.map((m) => `${m.name} ${number(m.closing)} hours`).join(", ")}`}
+        aria-label={`Monthly closing balances: ${months.map(m => `${m.name} ${number(m.closing)} hours`).join(', ')}`}
       >
         <div class="chart-label">MONTH-END BALANCE <span>HOURS</span></div>
         <div class="chart-bars">
@@ -739,12 +763,13 @@
               <span
                 class:negative={month.closing < 0}
                 title={`${balanceNumber(month.closing)} hours`}
-                ><span class="chart-precise"
-                  >{balanceNumber(month.closing)}</span
-                ><span class="chart-compact"
-                  >{number(Math.round(month.closing))}</span
-                ></span
               >
+                <span class="chart-precise">
+                  {balanceNumber(month.closing)}
+                </span><span class="chart-compact">
+                  {number(Math.round(month.closing))}
+                </span>
+              </span>
               <div class="bar-space">
                 <div
                   class="chart-bar"
@@ -766,17 +791,18 @@
       <span>Stored in this browser</span><button
         class="text-button"
         onclick={() => importInput.click()}
-        ><Icon name="upload" size={14} /> Import plan</button
-      ><input
+      >
+        <Icon name="upload" size={14} /> Import plan
+      </button><input
         bind:this={importInput}
         type="file"
         accept=".json,application/json"
         aria-label="Import plan backup"
         hidden
         onchange={importPlan}
-      /><button class="text-button" onclick={exportPlan}
-        ><Icon name="download" size={14} /> Export plan</button
-      >
+      /><button class="text-button" onclick={exportPlan}>
+        <Icon name="download" size={14} /> Export plan
+      </button>
     </div>
   </footer>
   <p class="sr-only" role="status">{status}</p>
@@ -789,27 +815,28 @@
         type="button"
         class="icon-button"
         aria-label="Close time off editor"
-        onclick={() => editor.close()}><Icon name="close" /></button
+        onclick={() => editor.close()}
       >
+        <Icon name="close" />
+      </button>
     </div>
     <h2 id="editor-title">
-      {editingKey ? "Edit your day." : "A little time away."}
+      {editingKey ? 'Edit your day.' : 'A little time away.'}
     </h2>
     <p class="modal-description">
       Plan a day or a whole stretch. Your balance follows along.
     </p>
     <div class="type-options">
-      <label class:active={formType === "pto"}
-        ><input type="radio" bind:group={formType} value="pto" /> Planned PTO</label
-      ><label class:active={formType === "holiday"}
-        ><input type="radio" bind:group={formType} value="holiday" /> {editingHoliday
-          ? "Paid holiday"
-          : "Impromptu Holiday"}</label
-      >
+      <label class:active={formType === 'pto'}>
+        <input type="radio" bind:group={formType} value="pto" /> Planned PTO
+      </label><label class:active={formType === 'holiday'}>
+        <input type="radio" bind:group={formType} value="holiday" />
+        {editingHoliday ? 'Paid holiday' : 'Impromptu Holiday'}
+      </label>
     </div>
     <div class="form-row">
-      <label
-        >From<input
+      <label>
+        From<input
           type="date"
           bind:value={formStart}
           min={bounds.start}
@@ -818,61 +845,65 @@
           onchange={() => {
             if (formEnd < formStart) formEnd = formStart;
           }}
-        /></label
-      ><label
-        >Through<input
+        />
+      </label><label>
+        Through<input
           type="date"
           bind:value={formEnd}
           min={formStart || bounds.start}
           max={bounds.end}
           required
-        /></label
-      >
+        />
+      </label>
     </div>
-    {#if formType === "pto"}<label
-        >Hours per workday<input
+    {#if formType === 'pto'}<label>
+        Hours per workday<input
           type="number"
           bind:value={formHours}
           min="0.01"
           max="24"
           step="any"
           required
-        /></label
-      >{/if}
-    <label
-      >A note for yourself <span class="optional">(optional)</span><input
+        />
+      </label>{/if}
+    <label>
+      A note for yourself <span class="optional">(optional)</span><input
         type="text"
         bind:value={formNote}
         maxlength="200"
-        placeholder={formType === "pto"
-          ? "A trip, a slow morning, a fresh start…"
+        placeholder={formType === 'pto'
+          ? 'A trip, a slow morning, a fresh start…'
           : editingHoliday
-            ? "Holiday name"
-            : "Impromptu Holiday name"}
-      /></label
-    >
+            ? 'Holiday name'
+            : 'Impromptu Holiday name'}
+      />
+    </label>
     <p class="form-help">
-      Weekends are excluded. Paid holidays do not use PTO.{formType === "pto"
-        ? " Existing holidays are skipped when adding a range."
-        : ""}
+      Weekends are excluded. Paid holidays do not use PTO.{formType === 'pto'
+        ? ' Existing holidays are skipped when adding a range.'
+        : ''}
     </p>
     {#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
     <div class="modal-actions">
       {#if editingKey && plan.entries[editingKey]}<button
           class="delete-button"
           type="button"
-          onclick={removeEntry}>Remove entry</button
-        >{:else}<button
+          onclick={removeEntry}
+        >
+          Remove entry
+        </button>{:else}<button
           class="text-button"
           type="button"
-          onclick={() => editor.close()}>Cancel</button
-        >{/if}<button class="primary-button" type="submit"
-        ><Icon name="check" size={16} /> Save {formType === "pto"
-          ? "time off"
+          onclick={() => editor.close()}
+        >
+          Cancel
+        </button>{/if}<button class="primary-button" type="submit">
+        <Icon name="check" size={16} /> Save {formType === 'pto'
+          ? 'time off'
           : editingHoliday
-            ? "holiday"
-            : "Impromptu Holiday"}</button
-      >
+            ? 'holiday'
+            : 'Impromptu Holiday'}
+      </button>
     </div>
   </form>
 </dialog>
@@ -884,45 +915,47 @@
         type="button"
         class="icon-button"
         aria-label="Close settings"
-        onclick={() => settings.close()}><Icon name="close" /></button
+        onclick={() => settings.close()}
       >
+        <Icon name="close" />
+      </button>
     </div>
     <h2 id="settings-title">Your plan, your pace.</h2>
     <p class="modal-description">
       Set the numbers for FY{String(settingsYear).slice(-2)}. Balances update
       across the year.
     </p>
-    <label
-      >Opening balance in July (hours)<input
+    <label>
+      Opening balance in July (hours)<input
         type="number"
         min="0"
         step="any"
         required
         bind:value={opening}
-      /></label
-    >
-    <label
-      >Monthly accrual (hours)<input
+      />
+    </label>
+    <label>
+      Monthly accrual (hours)<input
         type="number"
         min="0"
         step="any"
         required
         bind:value={accrual}
-      /></label
-    >
+      />
+    </label>
     {#if employmentDraft}<p class="form-help">
         The fixed monthly rate applies when service-based accrual is off.
       </p>{/if}
-    <label
-      >Hours in a workday<input
+    <label>
+      Hours in a workday<input
         type="number"
         min="0.01"
         max="24"
         step="any"
         required
         bind:value={dayHours}
-      /></label
-    >
+      />
+    </label>
     <AccrualSettings
       bind:employment={employmentDraft}
       flatRate={accrual}
@@ -937,9 +970,15 @@
         {settingsError}
       </p>{/if}
     <div class="modal-actions">
-      <button class="text-button" type="button" onclick={() => settings.close()}
-        >Cancel</button
-      ><button class="primary-button" type="submit">Save settings</button>
+      <button
+        class="text-button"
+        type="button"
+        onclick={() => settings.close()}
+      >
+        Cancel
+      </button><button class="primary-button" type="submit">
+        Save settings
+      </button>
     </div>
   </form>
 </dialog>

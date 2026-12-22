@@ -1,6 +1,6 @@
-import { mount } from "svelte";
-import App from "./App.svelte";
-import "./themes.css";
-import "./app.css";
+import { mount } from 'svelte';
+import App from './App.svelte';
+import './themes.css';
+import './app.css';
 
-mount(App, { target: document.getElementById("app") });
+mount(App, { target: document.getElementById('app') });

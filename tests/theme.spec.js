@@ -1,48 +1,48 @@
-import { createReferencePlan } from "./reference-plan.js";
-import { test, expect } from "@playwright/test";
+import { createReferencePlan } from './reference-plan.js';
+import { test, expect } from '@playwright/test';
 
-const background = (page) => page.locator("html");
-const darkBackground = "rgb(21, 29, 25)";
-const lightBackground = "rgb(247, 248, 244)";
+const background = page => page.locator('html');
+const darkBackground = 'rgb(21, 29, 25)';
+const lightBackground = 'rgb(247, 248, 244)';
 
-test("system theme follows OS changes and explicit choices persist and sync across tabs", async ({
+test('system theme follows OS changes and explicit choices persist and sync across tabs', async ({
   page,
   context,
 }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const control = page.getByRole("combobox", { name: "Color theme" });
-  await expect(control).toHaveValue("system");
-  await expect(background(page)).toHaveCSS("background-color", lightBackground);
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect(background(page)).toHaveCSS("background-color", darkBackground);
-  await control.selectOption("light");
-  await expect(background(page)).toHaveCSS("background-color", lightBackground);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const control = page.getByRole('combobox', { name: 'Color theme' });
+  await expect(control).toHaveValue('system');
+  await expect(background(page)).toHaveCSS('background-color', lightBackground);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(background(page)).toHaveCSS('background-color', darkBackground);
+  await control.selectOption('light');
+  await expect(background(page)).toHaveCSS('background-color', lightBackground);
   await page.reload();
-  await expect(control).toHaveValue("light");
-  await expect(background(page)).toHaveCSS("background-color", lightBackground);
-  await page.emulateMedia({ colorScheme: "light" });
-  await control.selectOption("dark");
+  await expect(control).toHaveValue('light');
+  await expect(background(page)).toHaveCSS('background-color', lightBackground);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await control.selectOption('dark');
   await page.reload();
-  await expect(control).toHaveValue("dark");
-  await expect(background(page)).toHaveCSS("background-color", darkBackground);
+  await expect(control).toHaveValue('dark');
+  await expect(background(page)).toHaveCSS('background-color', darkBackground);
   const second = await context.newPage();
-  await second.emulateMedia({ colorScheme: "light" });
-  await second.goto("/");
+  await second.emulateMedia({ colorScheme: 'light' });
+  await second.goto('/');
   await expect(
-    second.getByRole("combobox", { name: "Color theme" }),
-  ).toHaveValue("dark");
-  await control.selectOption("system");
-  await expect(background(page)).toHaveCSS("background-color", lightBackground);
+    second.getByRole('combobox', { name: 'Color theme' }),
+  ).toHaveValue('dark');
+  await control.selectOption('system');
+  await expect(background(page)).toHaveCSS('background-color', lightBackground);
   await expect(
-    second.getByRole("combobox", { name: "Color theme" }),
-  ).toHaveValue("system");
+    second.getByRole('combobox', { name: 'Color theme' }),
+  ).toHaveValue('system');
   await expect(background(second)).toHaveCSS(
-    "background-color",
+    'background-color',
     lightBackground,
   );
   await page.reload();
-  await expect(control).toHaveValue("system");
+  await expect(control).toHaveValue('system');
   await second.close();
 });
 
@@ -51,7 +51,7 @@ function luminance(color) {
     .match(/[\d.]+/g)
     .slice(0, 3)
     .map(Number)
-    .map((value) => {
+    .map(value => {
       const normalized = value / 255;
       return normalized <= 0.04045
         ? normalized / 12.92
@@ -60,45 +60,45 @@ function luminance(color) {
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
 
-test("dark calendar and dialogs remain readable and functional on desktop and mobile", async ({
+test('dark calendar and dialogs remain readable and functional on desktop and mobile', async ({
   page,
 }, testInfo) => {
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(background(page)).toHaveCSS("background-color", darkBackground);
-  await expect(page.locator(".calendar-table .month-col").first()).toHaveCSS(
-    "background-color",
-    "rgb(25, 34, 29)",
+  page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(background(page)).toHaveCSS('background-color', darkBackground);
+  await expect(page.locator('.calendar-table .month-col').first()).toHaveCSS(
+    'background-color',
+    'rgb(25, 34, 29)',
   );
-  await expect(page.locator(".planner")).toHaveCSS(
-    "background-color",
-    "rgb(29, 39, 33)",
+  await expect(page.locator('.planner')).toHaveCSS(
+    'background-color',
+    'rgb(29, 39, 33)',
   );
   await page.screenshot({
-    path: testInfo.outputPath("dark-desktop.png"),
+    path: testInfo.outputPath('dark-desktop.png'),
     fullPage: true,
   });
   const combinations = [
-    ["h1", "html"],
-    [".stat-description", ".stat"],
-    [".day-button.pto .day-number", ".day-button.pto"],
-    [".day-button.pto .day-value", ".day-button.pto"],
-    [".day-button.holiday .day-number", ".day-button.holiday"],
-    [".day-button.holiday .day-value", ".day-button.holiday"],
-    [".primary-button", ".primary-button"],
+    ['h1', 'html'],
+    ['.stat-description', '.stat'],
+    ['.day-button.pto .day-number', '.day-button.pto'],
+    ['.day-button.pto .day-value', '.day-button.pto'],
+    ['.day-button.holiday .day-number', '.day-button.holiday'],
+    ['.day-button.holiday .day-value', '.day-button.holiday'],
+    ['.primary-button', '.primary-button'],
   ];
   for (const [foregroundSelector, backgroundSelector] of combinations) {
     const foreground = await page
       .locator(foregroundSelector)
       .first()
-      .evaluate((element) => getComputedStyle(element).color);
+      .evaluate(element => getComputedStyle(element).color);
     const fill = await page
       .locator(backgroundSelector)
       .first()
-      .evaluate((element) => getComputedStyle(element).backgroundColor);
+      .evaluate(element => getComputedStyle(element).backgroundColor);
     const a = luminance(foreground);
     const b = luminance(fill);
     expect(
@@ -107,22 +107,22 @@ test("dark calendar and dialogs remain readable and functional on desktop and mo
     ).toBeGreaterThanOrEqual(4.5);
   }
   await page
-    .getByRole("button", { name: "Plan time off", exact: true })
+    .getByRole('button', { name: 'Plan time off', exact: true })
     .click();
-  const editor = page.getByRole("dialog", { name: "A little time away." });
-  await expect(editor).toHaveCSS("background-color", "rgb(32, 42, 35)");
+  const editor = page.getByRole('dialog', { name: 'A little time away.' });
+  await expect(editor).toHaveCSS('background-color', 'rgb(32, 42, 35)');
   // In system mode this computed value lists both supported schemes.
-  await expect(editor.getByLabel("Hours per workday")).toHaveCSS(
-    "color-scheme",
-    "light dark",
+  await expect(editor.getByLabel('Hours per workday')).toHaveCSS(
+    'color-scheme',
+    'light dark',
   );
-  await editor.getByLabel("From", { exact: true }).fill("2026-07-02");
-  await editor.getByLabel("Through", { exact: true }).fill("2026-07-02");
-  await editor.getByRole("button", { name: "Save time off" }).click();
-  await expect(page.locator(".remaining .stat-value")).toHaveText("67hrs");
+  await editor.getByLabel('From', { exact: true }).fill('2026-07-02');
+  await editor.getByLabel('Through', { exact: true }).fill('2026-07-02');
+  await editor.getByRole('button', { name: 'Save time off' }).click();
+  await expect(page.locator('.remaining .stat-value')).toHaveText('67hrs');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("combobox", { name: "Color theme" }),
+    page.getByRole('combobox', { name: 'Color theme' }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -130,50 +130,50 @@ test("dark calendar and dialogs remain readable and functional on desktop and mo
     ),
   ).toBe(true);
   await page.screenshot({
-    path: testInfo.outputPath("dark-mobile.png"),
+    path: testInfo.outputPath('dark-mobile.png'),
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Plan settings", exact: true })
+    .getByRole('button', { name: 'Plan settings', exact: true })
     .click();
-  await page.screenshot({ path: testInfo.outputPath("dark-settings.png") });
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('dark-settings.png') });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).not.toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("theme changes still apply when storage is blocked", async ({ page }) => {
+test('theme changes still apply when storage is blocked', async ({ page }) => {
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.emulateMedia({ colorScheme: "light" });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.addInitScript(() => {
-    for (const method of ["getItem", "setItem", "removeItem"]) {
+    for (const method of ['getItem', 'setItem', 'removeItem']) {
       Storage.prototype[method] = () => {
-        throw new DOMException("Storage is blocked", "SecurityError");
+        throw new DOMException('Storage is blocked', 'SecurityError');
       };
     }
   });
-  await page.goto("/");
+  await page.goto('/');
   await page
-    .getByRole("combobox", { name: "Color theme" })
-    .selectOption("dark");
-  await expect(background(page)).toHaveCSS("background-color", darkBackground);
+    .getByRole('combobox', { name: 'Color theme' })
+    .selectOption('dark');
+  await expect(background(page)).toHaveCSS('background-color', darkBackground);
   await expect(
     page
-      .getByRole("status")
-      .filter({ hasText: "Your theme changed for this visit" }),
+      .getByRole('status')
+      .filter({ hasText: 'Your theme changed for this visit' }),
   ).toBeVisible();
-  await expect(page.locator(".remaining .stat-value")).toHaveText("Pending");
+  await expect(page.locator('.remaining .stat-value')).toHaveText('Pending');
   expect(errors).toEqual([]);
 });
 
 // Exercise existing behavior against an explicitly saved legacy plan.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((plan) => {
+  await page.addInitScript(plan => {
     try {
-      if (!localStorage.getItem("absence-planner-v1"))
+      if (!localStorage.getItem('absence-planner-v1'))
         localStorage.setItem(
-          "absence-planner-v1",
+          'absence-planner-v1',
           JSON.stringify({ year: 2027, plans: { 2027: plan } }),
         );
     } catch {

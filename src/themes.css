@@ -3,11 +3,11 @@
   color-scheme: light dark;
 }
 
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --theme-text: #e1e9df;
   --theme-page: #151d19;
@@ -64,7 +64,7 @@
 
 /* System mode also works before the application loads. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme='light']) {
     --theme-text: #e1e9df;
     --theme-page: #151d19;
     --theme-accent: #a8cba4;

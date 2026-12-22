@@ -1,8 +1,8 @@
 # Absence
 
 A Svelte 5 PTO planner with a July to June fiscal calendar. Each fiscal year starts afresh with no
-personal PTO. Enter your own starting balance in settings, including zero if appropriate. Projections
-remain pending until then.
+personal PTO. Enter your own starting balance in settings, including zero if appropriate.
+Projections remain pending until then.
 
 ## Run locally
 
@@ -23,12 +23,12 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
 - Use **Plan time off** for a date range. Weekends and existing holidays are skipped for PTO.
   Editing a holiday directly can convert it to PTO.
 - Paid holidays are prefilled using the Mercer University 5-Year Holiday Schedule (2026 to 2030),
-  including Thanksgiving Friday and the highlighted Christmas closure. Names follow the PDF:
-  New Year's Day, Martin Luther King's Birthday, Good Friday, Memorial Day, Independence Day,
-  Labor Day, Thanksgiving Day, Christmas Eve, and Christmas Day. Additional closure days share
-  the associated holiday name. Outside the published years, recurring dates are estimates. All
-  holidays remain editable and consume no PTO. Use **Impromptu Holiday** in the entry editor for
-  additional closures, such as Faculty (and Staff) Appreciation Days.
+  including Thanksgiving Friday and the highlighted Christmas closure. Names follow the PDF: New
+  Year's Day, Martin Luther King's Birthday, Good Friday, Memorial Day, Independence Day, Labor Day,
+  Thanksgiving Day, Christmas Eve, and Christmas Day. Additional closure days share the associated
+  holiday name. Outside the published years, recurring dates are estimates. All holidays remain
+  editable and consume no PTO. Use **Impromptu Holiday** in the entry editor for additional
+  closures, such as Faculty (and Staff) Appreciation Days.
 - Use the settings button for opening balance, monthly accrual, and workday hours. Each month closes
   at `opening + accrual - PTO`, then carries that balance into the next month. Negative balances
   remain visible.
@@ -44,9 +44,9 @@ Open the local URL printed by Vite. Use `npm run build` to produce a static site
   separately from your plan and synchronized between browser tabs.
 - Use the year arrows to switch between independent fiscal plans. New years start with the same
   default accrual/workday settings, prefilled holidays, and a blank starting balance. Opening
-  balances and personal PTO never automatically roll between fiscal years. Saved years retain
-  their existing balances and entries. The calendar groups July to December and January to June
-  under vertical calendar-year labels.
+  balances and personal PTO never automatically roll between fiscal years. Saved years retain their
+  existing balances and entries. The calendar groups July to December and January to June under
+  vertical calendar-year labels.
 - Plans save in this browser's local storage. **Export plan** downloads all fiscal plans as a JSON
   backup, and **Import plan** restores one after validating it and asking before replacing every
   saved plan. Changes saved in one tab appear in other open tabs, so a stale tab cannot overwrite
@@ -70,10 +70,10 @@ effective July 1, 2023, provides these annual staff allowances:
 
 Higher rates begin in the anniversary month, and the final Mercer staff service level begins at the
 10th anniversary. These rules are fixed, confirmed by the user's FY2019 spreadsheet, which increases
-monthly accrual from 10 to 12 hours in January. Custom schedules still accept editable completed-year
-thresholds and monthly hours, with increases effective in the anniversary month. Existing saved
-schedules and imported backups adopt the confirmed timing and 10-year Mercer boundary when loaded;
-other plan data and custom service levels are preserved.
+monthly accrual from 10 to 12 hours in January. Custom schedules still accept editable
+completed-year thresholds and monthly hours, with increases effective in the anniversary month.
+Existing saved schedules and imported backups adopt the confirmed timing and 10-year Mercer boundary
+when loaded; other plan data and custom service levels are preserved.
 
 Full-time staff presets calculate monthly hours as `annual days × workday hours ÷ 12`, retaining
 precision internally and displaying two decimal places. Months before hire earn zero. The model
@@ -91,10 +91,14 @@ saved data.
 ```sh
 npm test
 npm run check
+npm run lint
 npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+`make check`, `make test`, `make lint`, `make format`, and `make build` run the same local tooling.
+`npm run check` verifies Prettier formatting, `markdownlint`, ESLint, Stylelint, and `svelte-check`.
 
 The calculation tests compare all twelve FY27 month-end balances with the screenshot, including
 leap-year alignment, date ranges, partial days, holiday exclusions, and negative balances. Browser
@@ -108,6 +112,4 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/Ma
 ```
 
 Google Fonts supplies DM Sans and Manrope, with local fallback fonts when unavailable. No plan data
-is sent to a server. The dependency audit currently reports three low-severity development-tool
-advisories through the Svelte Vite plugin's `deepmerge` dependency, with no fix available. The
-production dependency audit is clean.
+is sent to a server. Both production and development dependency audits are clean.

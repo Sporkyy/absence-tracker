@@ -1,18 +1,18 @@
-const monthNumber = (month) => {
-  if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+const monthNumber = month => {
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
     return null;
-  const [year, index] = month.split("-").map(Number);
+  const [year, index] = month.split('-').map(Number);
   return year * 12 + index - 1;
 };
 
-const monthKey = (number) =>
-  `${Math.floor(number / 12)}-${String((number % 12) + 1).padStart(2, "0")}`;
+const monthKey = number =>
+  `${Math.floor(number / 12)}-${String((number % 12) + 1).padStart(2, '0')}`;
 
 export function formatMonth(month) {
-  if (monthNumber(month) === null) return "";
-  return new Date(`${month}-01T12:00:00`).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
+  if (monthNumber(month) === null) return '';
+  return new Date(`${month}-01T12:00:00`).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
   });
 }
 
@@ -26,15 +26,15 @@ export function serviceAt(hireMonth, month) {
 
 export function tierMonth(employment, years) {
   const hire = monthNumber(employment?.hireMonth);
-  if (hire === null || !Number.isInteger(years) || years < 0) return "";
+  if (hire === null || !Number.isInteger(years) || years < 0) return '';
   return monthKey(hire + years * 12);
 }
 
 export function accrualTiers(employment, dayHours = 8) {
-  const category = employment?.category ?? "custom";
-  if (category === "custom") return employment?.tiers ?? [];
+  const category = employment?.category ?? 'custom';
+  if (category === 'custom') return employment?.tiers ?? [];
   const annualDays =
-    category === "exempt" ? [12, 15, 18, 22] : [10, 12, 15, 18];
+    category === 'exempt' ? [12, 15, 18, 22] : [10, 12, 15, 18];
   return [0, 4, 7, 10].map((years, index) => ({
     years,
     annualDays: annualDays[index],
@@ -56,14 +56,14 @@ export function monthlyAccrual(fallback, employment, month, dayHours = 8) {
 export function validateEmployment(employment) {
   // Missing data is the existing fixed-rate format
   if (employment == null) return true;
-  if (typeof employment !== "object" || Array.isArray(employment)) return false;
+  if (typeof employment !== 'object' || Array.isArray(employment)) return false;
   const hire = monthNumber(employment.hireMonth);
   if (hire === null || hire < 1900 * 12 || hire >= 2101 * 12) return false;
-  if (!["anniversary", "following"].includes(employment.effective))
+  if (!['anniversary', 'following'].includes(employment.effective))
     return false;
-  const category = employment.category ?? "custom";
-  if (!["custom", "exempt", "nonexempt"].includes(category)) return false;
-  if (category !== "custom")
+  const category = employment.category ?? 'custom';
+  if (!['custom', 'exempt', 'nonexempt'].includes(category)) return false;
+  if (category !== 'custom')
     return [10, 11].includes(employment.finalTierYears);
   if (
     !Array.isArray(employment.tiers) ||
@@ -88,9 +88,9 @@ export function normalizeEmployment(employment) {
   if (employment == null) return null;
   const normalized = {
     ...employment,
-    effective: "anniversary",
+    effective: 'anniversary',
     finalTierYears: 10,
   };
-  if ((normalized.category ?? "custom") !== "custom") delete normalized.tiers;
+  if ((normalized.category ?? 'custom') !== 'custom') delete normalized.tiers;
   return normalized;
 }
