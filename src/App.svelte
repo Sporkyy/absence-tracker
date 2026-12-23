@@ -449,7 +449,7 @@
   <span class="header-caption">A little space for time away</span>
   <div class="header-right">
     <span class="local-note">
-      <span class="status-dot" class:warning={Boolean(storageError)}
+      <span class={['status-dot', { warning: Boolean(storageError) }]}
       ></span>{storageError
         ? 'Storage needs attention'
         : 'Saved on this device'}
@@ -538,15 +538,19 @@
       </div>
     </article>
     <article
-      class="stat remaining"
-      class:overdrawn={plan.opening !== null && closing < 0}
+      class={[
+        'stat remaining',
+        { overdrawn: plan.opening !== null && closing < 0 },
+      ]}
     >
       <div class="stat-label">
         Projected year-end <Icon name="leaf" size={17} />
       </div>
       <div
-        class:negative={plan.opening !== null && closing < 0}
-        class="stat-value"
+        class={[
+          'stat-value',
+          { negative: plan.opening !== null && closing < 0 },
+        ]}
       >
         {balanceNumber(closing)}{#if plan.opening !== null}<span>hrs</span>{/if}
       </div>
@@ -612,9 +616,13 @@
               MONTH
             </th>{#each slots as index (index)}<th
                 scope="col"
-                class:weekend={index % 7 > 4}
-                class:week-start={index % 7 === 0}
-                class="day-heading"
+                class={[
+                  'day-heading',
+                  {
+                    weekend: index % 7 > 4,
+                    'week-start': index % 7 === 0,
+                  },
+                ]}
               >
                 <span class="sr-only">
                   Week {Math.floor(index / 7) + 1},
@@ -635,8 +643,8 @@
         {#each [0, 6] as half (half)}
           <tbody>
             {#each months.slice(half, half + 6) as month, localIndex (month.name)}
-              {@const index = half + localIndex}
-              <tr class:quarter-end={[2, 5, 8].includes(index)}>
+              {const index = $derived(half + localIndex)}
+              <tr class={{ 'quarter-end': [2, 5, 8].includes(index) }}>
                 {#if localIndex === 0}<th
                     scope="rowgroup"
                     rowspan="6"
@@ -648,17 +656,25 @@
                   <span class="month-name">{month.name}</span>
                 </th>
                 {#each slots as slot (slot)}
-                  {@const day = month.days[slot - month.offset]}
+                  {const day = $derived(month.days[slot - month.offset])}
                   <td
-                    class="day-cell"
-                    class:weekend={slot % 7 > 4}
-                    class:week-start={slot % 7 === 0}
+                    class={[
+                      'day-cell',
+                      {
+                        weekend: slot % 7 > 4,
+                        'week-start': slot % 7 === 0,
+                      },
+                    ]}
                   >
                     {#if day}<button
-                        class="day-button"
-                        class:pto={day.entry?.type === 'pto'}
-                        class:holiday={day.entry?.type === 'holiday'}
-                        class:today={day.key === today}
+                        class={[
+                          'day-button',
+                          {
+                            pto: day.entry?.type === 'pto',
+                            holiday: day.entry?.type === 'holiday',
+                            today: day.key === today,
+                          },
+                        ]}
                         disabled={day.weekend && !day.entry}
                         onclick={() => openEditor(day.key)}
                         aria-label={`${formatDate(day.key)}${day.entry ? `, ${day.entry.type === 'pto' ? `${day.entry.hours} hours PTO` : 'holiday'}${day.entry.note ? `, ${day.entry.note}` : ''}` : ', no time off'}`}
@@ -685,11 +701,13 @@
                   {balanceNumber(month.opening)}
                 </td><td class="balance earned-balance">
                   {number(month.accrual)}
-                </td><td class="balance" class:has-used={month.used > 0}>
+                </td><td class={['balance', { 'has-used': month.used > 0 }]}>
                   {month.used ? number(month.used) : '·'}
                 </td><td
-                  class="balance end-balance"
-                  class:negative={plan.opening !== null && month.closing < 0}
+                  class={[
+                    'balance end-balance',
+                    { negative: plan.opening !== null && month.closing < 0 },
+                  ]}
                 >
                   <span>{balanceNumber(month.closing)}</span>
                 </td>
@@ -712,8 +730,10 @@
             >
               {number(earned)}
             </td><td class="balance has-used">{number(used)}</td><td
-              class="balance end-balance"
-              class:negative={plan.opening !== null && closing < 0}
+              class={[
+                'balance end-balance',
+                { negative: plan.opening !== null && closing < 0 },
+              ]}
             >
               <span>{balanceNumber(closing)}</span>
             </td>
@@ -747,7 +767,7 @@
             ? 'Your plan dips below zero. Adjust your time off or opening balance to get back on track.'
             : `Your lowest projected balance is ${number(lowest)} hours. There’s room to enjoy the year.`}
         </p>
-        <span class="forecast-pill" class:warning={lowest < 0}>
+        <span class={['forecast-pill', { warning: lowest < 0 }]}>
           <Icon name={lowest < 0 ? 'calendar' : 'check'} size={14} />
           {lowest < 0 ? 'Review your balance' : 'Your plan stays in balance'}
         </span>
@@ -761,7 +781,7 @@
         <div class="chart-bars">
           {#each months as month (month.name)}<div class="chart-column">
               <span
-                class:negative={month.closing < 0}
+                class={{ negative: month.closing < 0 }}
                 title={`${balanceNumber(month.closing)} hours`}
               >
                 <span class="chart-precise">
@@ -772,9 +792,13 @@
               </span>
               <div class="bar-space">
                 <div
-                  class="chart-bar"
-                  class:low={month.closing === lowest}
-                  class:overdrawn={month.closing < 0}
+                  class={[
+                    'chart-bar',
+                    {
+                      low: month.closing === lowest,
+                      overdrawn: month.closing < 0,
+                    },
+                  ]}
                   style={`height: ${Math.max(3, (Math.max(0, month.closing) / chartMax) * 100)}%`}
                 ></div>
               </div>
@@ -827,9 +851,9 @@
       Plan a day or a whole stretch. Your balance follows along.
     </p>
     <div class="type-options">
-      <label class:active={formType === 'pto'}>
+      <label class={{ active: formType === 'pto' }}>
         <input type="radio" bind:group={formType} value="pto" /> Planned PTO
-      </label><label class:active={formType === 'holiday'}>
+      </label><label class={{ active: formType === 'holiday' }}>
         <input type="radio" bind:group={formType} value="holiday" />
         {editingHoliday ? 'Paid holiday' : 'Impromptu Holiday'}
       </label>
