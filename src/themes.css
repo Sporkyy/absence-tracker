@@ -1,63 +1,138 @@
-/* Quoin dark palette (github.com/Sporkyy/quoin) and a derived Quoin light palette. */
+/* Official Quoin light and dark palettes (github.com/Sporkyy/quoin). */
 :root {
   color-scheme: light dark;
 
-  --theme-page: #eff1f7;
-  --theme-header: #f6f7fb;
-  --theme-surface: #ffffff;
-  --theme-surface-muted: #e7ebf4;
-  --theme-surface-elevated: #ffffff;
-  --theme-weekend: #f2f4fa;
-  --theme-modal: #fbfcfe;
+  /* Quoin Light palette tokens (palette/quoin-palette.css) */
+  --quoin-text: #1f2433;
+  --quoin-subtext1: #2f364b;
+  --quoin-subtext0: #434b63;
+  --quoin-overlay2: #384057;
+  --quoin-overlay0: #767e96;
+  --quoin-surface2: #8c94ab;
+  --quoin-surface1: #b8c0d4;
+  --quoin-surface0: #d3d8e6;
+  --quoin-base: #ffffff;
+  --quoin-mantle: #f6f7fb;
+  --quoin-crust: #eff1f7;
+  --quoin-void: #e7ebf4;
+  --quoin-blue: #214b9e;
+  --quoin-blue-bright: #16387d;
+  --quoin-indigo: #3942ba;
+  --quoin-operator: #3e5659;
+  --quoin-yellow: #754900;
+  --quoin-yellow-bright: #5c3800;
+  --quoin-green: #1e5926;
+  --quoin-red: #991830;
+  --quoin-find-match-bg: #f6e5b8;
+  --quoin-search-fill-bg: #f5e8c4;
+  --quoin-replace-fill-bg: #d9eed6;
+  --quoin-list-hover-bg: #e8edf8;
+  --quoin-input-bg: #fbfcfe;
+  --quoin-accent-red-bg: #fbe3e7;
+  --quoin-accent-red-fg: #9b2236;
+  --quoin-accent-yellow-bg: #faf0d7;
+  --quoin-accent-yellow-fg: #6a4508;
+  --quoin-accent-green-bg: #e3f2df;
+  --quoin-accent-green-fg: #225628;
+  --quoin-accent-blue-bg: #e2ebfd;
+  --quoin-accent-blue-fg: #1d3a78;
+
+  --theme-page: var(--quoin-crust);
+  --theme-header: var(--quoin-mantle);
+  --theme-surface: var(--quoin-base);
+  --theme-surface-muted: var(--quoin-void);
+  --theme-surface-elevated: var(--quoin-base);
+  --theme-weekend: color-mix(
+    in srgb,
+    var(--quoin-mantle) 60%,
+    var(--quoin-crust)
+  );
+  --theme-modal: var(--quoin-input-bg);
   --theme-backdrop: #14161d66;
-  --theme-text: #1f2433;
-  --theme-text-secondary: #434a63;
-  --theme-text-muted: #525a75;
-  --theme-text-faint: #59627d;
-  --theme-disabled: #7b839c;
-  --theme-line: #d3d8e6;
-  --theme-line-subtle: #e4e8f2;
-  --theme-line-strong: #bcc4d8;
-  --theme-accent: #264a94;
-  --theme-button-text: #ffffff;
-  --theme-button-hover: #1d3a78;
+  --theme-text: var(--quoin-text);
+  --theme-text-secondary: var(--quoin-subtext1);
+  --theme-text-muted: var(--quoin-subtext0);
+  --theme-text-faint: var(--quoin-operator);
+  --theme-disabled: var(--quoin-overlay0);
+  --theme-line: var(--quoin-surface0);
+  --theme-line-subtle: color-mix(
+    in srgb,
+    var(--quoin-surface0) 45%,
+    var(--quoin-base)
+  );
+  --theme-line-strong: var(--quoin-surface1);
+  --theme-accent: var(--quoin-blue);
+  --theme-button-text: var(--quoin-base);
+  --theme-button-hover: var(--quoin-blue-bright);
   --theme-button-shadow: #14161d18;
-  --theme-focus: #4f5bd5;
-  --theme-brand-bg: #264a94;
-  --theme-brand-text: #eff3ff;
-  --theme-brand-dot: #8f5e0c;
-  --theme-hero-accent: #8f5e0c;
-  --theme-hover: #e5eaf6;
-  --theme-hover-border: #a5b4d6;
-  --theme-blue: #2451a6;
-  --theme-pto-bg: #e2ebfd;
-  --theme-pto-border: #c3d6fa;
-  --theme-pto-date: #2b4c8a;
-  --theme-pto-text: #1d3a78;
-  --theme-pto-hover: #d0dffb;
-  --theme-holiday-bg: #faf0d7;
-  --theme-holiday-border: #e6d19f;
-  --theme-holiday-date: #78500f;
-  --theme-holiday-text: #6a4508;
-  --theme-holiday-hover: #f2e1b8;
-  --theme-positive-surface: #e3f2df;
-  --theme-positive-line: #c0dec0;
-  --theme-positive-text: #225628;
-  --theme-positive-muted: #305b36;
-  --theme-decoration: #cde4c9;
-  --theme-negative: #9b2236;
-  --theme-negative-bg: #fbe3e7;
-  --theme-negative-line: #eab7c0;
-  --theme-warning: #8f5e0c;
-  --theme-today: #264a94;
-  --theme-chart-line: #cfd6e6;
-  --theme-chart: #b4d4b0;
-  --theme-chart-low: #3f7c48;
-  --theme-chart-negative: #cf5267;
-  --theme-link-hover: #1d3a78;
-  --theme-notice-bg: #faf0d7;
-  --theme-notice-border: #d9bc7a;
-  --theme-scrollbar: #b3bcd1;
+  --theme-focus: var(--quoin-indigo);
+  --theme-brand-bg: var(--quoin-blue);
+  --theme-brand-text: var(--quoin-crust);
+  --theme-brand-dot: var(--quoin-yellow);
+  --theme-hero-accent: var(--quoin-yellow);
+  --theme-hover: var(--quoin-list-hover-bg);
+  --theme-hover-border: var(--quoin-surface1);
+  --theme-blue: var(--quoin-blue);
+  --theme-pto-bg: var(--quoin-accent-blue-bg);
+  --theme-pto-border: color-mix(
+    in srgb,
+    var(--quoin-blue) 22%,
+    var(--quoin-accent-blue-bg)
+  );
+  --theme-pto-date: var(--quoin-blue);
+  --theme-pto-text: var(--quoin-accent-blue-fg);
+  --theme-pto-hover: color-mix(
+    in srgb,
+    var(--quoin-blue) 12%,
+    var(--quoin-accent-blue-bg)
+  );
+  --theme-holiday-bg: var(--quoin-accent-yellow-bg);
+  --theme-holiday-border: color-mix(
+    in srgb,
+    var(--quoin-yellow) 28%,
+    var(--quoin-accent-yellow-bg)
+  );
+  --theme-holiday-date: var(--quoin-yellow);
+  --theme-holiday-text: var(--quoin-accent-yellow-fg);
+  --theme-holiday-hover: var(--quoin-find-match-bg);
+  --theme-positive-surface: var(--quoin-accent-green-bg);
+  --theme-positive-line: color-mix(
+    in srgb,
+    var(--quoin-green) 24%,
+    var(--quoin-accent-green-bg)
+  );
+  --theme-positive-text: var(--quoin-accent-green-fg);
+  --theme-positive-muted: var(--quoin-green);
+  --theme-decoration: color-mix(
+    in srgb,
+    var(--quoin-green) 16%,
+    var(--quoin-accent-green-bg)
+  );
+  --theme-negative: var(--quoin-red);
+  --theme-negative-bg: var(--quoin-accent-red-bg);
+  --theme-negative-line: color-mix(
+    in srgb,
+    var(--quoin-red) 28%,
+    var(--quoin-accent-red-bg)
+  );
+  --theme-warning: var(--quoin-yellow);
+  --theme-today: var(--quoin-indigo);
+  --theme-chart-line: var(--quoin-surface0);
+  --theme-chart: color-mix(
+    in srgb,
+    var(--quoin-green) 32%,
+    var(--quoin-accent-green-bg)
+  );
+  --theme-chart-low: var(--quoin-green);
+  --theme-chart-negative: var(--quoin-red);
+  --theme-link-hover: var(--quoin-blue-bright);
+  --theme-notice-bg: var(--quoin-accent-yellow-bg);
+  --theme-notice-border: color-mix(
+    in srgb,
+    var(--quoin-yellow) 36%,
+    var(--quoin-accent-yellow-bg)
+  );
+  --theme-scrollbar: var(--quoin-surface1);
   --theme-panel-shadow: #14161d0a;
   --theme-modal-shadow: #14161d2e;
 }
@@ -69,62 +144,65 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --theme-page: #15171e;
-  --theme-header: #181b23;
-  --theme-surface: #1d2029;
-  --theme-surface-muted: #181b23;
-  --theme-surface-elevated: #20242e;
-  --theme-weekend: #181b23;
-  --theme-modal: #181b23;
+  /* Quoin Dark palette tokens (palette/quoin-palette.css) */
+  --quoin-text: #d4daf1;
+  --quoin-subtext1: #c1c9e5;
+  --quoin-subtext0: #adb6d4;
+  --quoin-overlay2: #b5bedb;
+  --quoin-overlay0: #6f758a;
+  --quoin-surface2: #5a616c;
+  --quoin-surface1: #444b57;
+  --quoin-surface0: #2a2f37;
+  --quoin-base: #1d2029;
+  --quoin-mantle: #181b23;
+  --quoin-crust: #15171e;
+  --quoin-void: #14161d;
+  --quoin-blue: #9fc0fd;
+  --quoin-blue-bright: #b5cffc;
+  --quoin-indigo: #b7bdf8;
+  --quoin-operator: #a1c6c0;
+  --quoin-yellow: #eed49f;
+  --quoin-yellow-bright: #f3deb0;
+  --quoin-green: #a6da95;
+  --quoin-red: #fea7b1;
+  --quoin-find-match-bg: #4f4733;
+  --quoin-search-fill-bg: #3b3422;
+  --quoin-replace-fill-bg: #28392b;
+  --quoin-list-hover-bg: #222630;
+  --quoin-input-bg: #20242e;
+  --quoin-accent-red-bg: #732632;
+  --quoin-accent-red-fg: #ffafbb;
+  --quoin-accent-yellow-bg: #735a26;
+  --quoin-accent-yellow-fg: #f7e3ba;
+  --quoin-accent-green-bg: #387326;
+  --quoin-accent-green-fg: #c0eab3;
+  --quoin-accent-blue-bg: #263f73;
+  --quoin-accent-blue-fg: #aac5fd;
+
+  --theme-surface-elevated: var(--quoin-input-bg);
+  --theme-weekend: var(--quoin-mantle);
+  --theme-modal: var(--quoin-mantle);
   --theme-backdrop: #0e1017cc;
-  --theme-text: #d4daf1;
-  --theme-text-secondary: #c1c9e5;
-  --theme-text-muted: #adb6d4;
-  --theme-text-faint: #a1c6c0;
-  --theme-disabled: #6f758a;
-  --theme-line: #2a2f37;
-  --theme-line-subtle: #252a34;
-  --theme-line-strong: #444b57;
-  --theme-accent: #9fc0fd;
-  --theme-button-text: #15171e;
-  --theme-button-hover: #b5cffc;
+  --theme-button-text: var(--quoin-crust);
   --theme-button-shadow: #00000038;
-  --theme-focus: #b7bdf8;
-  --theme-brand-bg: #263f73;
-  --theme-brand-text: #d4daf1;
-  --theme-brand-dot: #eed49f;
-  --theme-hero-accent: #eed49f;
-  --theme-hover: #222630;
-  --theme-hover-border: #444b57;
-  --theme-blue: #9fc0fd;
-  --theme-pto-bg: #263f73;
-  --theme-pto-border: #3a5a99;
-  --theme-pto-date: #b5cffc;
-  --theme-pto-text: #d4daf1;
-  --theme-pto-hover: #2f4d8a;
-  --theme-holiday-bg: #3b3422;
-  --theme-holiday-border: #665636;
-  --theme-holiday-date: #eed49f;
-  --theme-holiday-text: #f3deb0;
-  --theme-holiday-hover: #4f4733;
-  --theme-positive-surface: #233329;
-  --theme-positive-line: #3b5841;
-  --theme-positive-text: #a6da95;
-  --theme-positive-muted: #b6d6ab;
-  --theme-decoration: #304735;
-  --theme-negative: #fea7b1;
-  --theme-negative-bg: #42212a;
-  --theme-negative-line: #732632;
-  --theme-warning: #eed49f;
-  --theme-today: #b7bdf8;
-  --theme-chart-line: #444b57;
-  --theme-chart: #46634e;
-  --theme-chart-low: #a6da95;
-  --theme-chart-negative: #fea7b1;
-  --theme-link-hover: #b5cffc;
-  --theme-notice-bg: #3b3422;
-  --theme-notice-border: #735a26;
-  --theme-scrollbar: #444b57;
+  --theme-brand-bg: var(--quoin-accent-blue-bg);
+  --theme-brand-text: var(--quoin-text);
+  --theme-pto-date: var(--quoin-blue-bright);
+  --theme-pto-text: var(--quoin-text);
+  --theme-holiday-bg: var(--quoin-search-fill-bg);
+  --theme-holiday-text: var(--quoin-yellow-bright);
+  --theme-holiday-hover: var(--quoin-find-match-bg);
+  --theme-positive-surface: var(--quoin-replace-fill-bg);
+  --theme-positive-text: var(--quoin-green);
+  --theme-positive-muted: var(--quoin-green);
+  --theme-negative-bg: color-mix(
+    in srgb,
+    var(--quoin-accent-red-bg) 52%,
+    var(--quoin-base)
+  );
+  --theme-negative-line: var(--quoin-accent-red-bg);
+  --theme-notice-bg: var(--quoin-search-fill-bg);
+  --theme-notice-border: var(--quoin-accent-yellow-bg);
   --theme-panel-shadow: #00000026;
   --theme-modal-shadow: #00000073;
 }
@@ -132,62 +210,65 @@
 /* System mode also works before the application loads. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --theme-page: #15171e;
-    --theme-header: #181b23;
-    --theme-surface: #1d2029;
-    --theme-surface-muted: #181b23;
-    --theme-surface-elevated: #20242e;
-    --theme-weekend: #181b23;
-    --theme-modal: #181b23;
+    /* Quoin Dark palette tokens (palette/quoin-palette.css) */
+    --quoin-text: #d4daf1;
+    --quoin-subtext1: #c1c9e5;
+    --quoin-subtext0: #adb6d4;
+    --quoin-overlay2: #b5bedb;
+    --quoin-overlay0: #6f758a;
+    --quoin-surface2: #5a616c;
+    --quoin-surface1: #444b57;
+    --quoin-surface0: #2a2f37;
+    --quoin-base: #1d2029;
+    --quoin-mantle: #181b23;
+    --quoin-crust: #15171e;
+    --quoin-void: #14161d;
+    --quoin-blue: #9fc0fd;
+    --quoin-blue-bright: #b5cffc;
+    --quoin-indigo: #b7bdf8;
+    --quoin-operator: #a1c6c0;
+    --quoin-yellow: #eed49f;
+    --quoin-yellow-bright: #f3deb0;
+    --quoin-green: #a6da95;
+    --quoin-red: #fea7b1;
+    --quoin-find-match-bg: #4f4733;
+    --quoin-search-fill-bg: #3b3422;
+    --quoin-replace-fill-bg: #28392b;
+    --quoin-list-hover-bg: #222630;
+    --quoin-input-bg: #20242e;
+    --quoin-accent-red-bg: #732632;
+    --quoin-accent-red-fg: #ffafbb;
+    --quoin-accent-yellow-bg: #735a26;
+    --quoin-accent-yellow-fg: #f7e3ba;
+    --quoin-accent-green-bg: #387326;
+    --quoin-accent-green-fg: #c0eab3;
+    --quoin-accent-blue-bg: #263f73;
+    --quoin-accent-blue-fg: #aac5fd;
+
+    --theme-surface-elevated: var(--quoin-input-bg);
+    --theme-weekend: var(--quoin-mantle);
+    --theme-modal: var(--quoin-mantle);
     --theme-backdrop: #0e1017cc;
-    --theme-text: #d4daf1;
-    --theme-text-secondary: #c1c9e5;
-    --theme-text-muted: #adb6d4;
-    --theme-text-faint: #a1c6c0;
-    --theme-disabled: #6f758a;
-    --theme-line: #2a2f37;
-    --theme-line-subtle: #252a34;
-    --theme-line-strong: #444b57;
-    --theme-accent: #9fc0fd;
-    --theme-button-text: #15171e;
-    --theme-button-hover: #b5cffc;
+    --theme-button-text: var(--quoin-crust);
     --theme-button-shadow: #00000038;
-    --theme-focus: #b7bdf8;
-    --theme-brand-bg: #263f73;
-    --theme-brand-text: #d4daf1;
-    --theme-brand-dot: #eed49f;
-    --theme-hero-accent: #eed49f;
-    --theme-hover: #222630;
-    --theme-hover-border: #444b57;
-    --theme-blue: #9fc0fd;
-    --theme-pto-bg: #263f73;
-    --theme-pto-border: #3a5a99;
-    --theme-pto-date: #b5cffc;
-    --theme-pto-text: #d4daf1;
-    --theme-pto-hover: #2f4d8a;
-    --theme-holiday-bg: #3b3422;
-    --theme-holiday-border: #665636;
-    --theme-holiday-date: #eed49f;
-    --theme-holiday-text: #f3deb0;
-    --theme-holiday-hover: #4f4733;
-    --theme-positive-surface: #233329;
-    --theme-positive-line: #3b5841;
-    --theme-positive-text: #a6da95;
-    --theme-positive-muted: #b6d6ab;
-    --theme-decoration: #304735;
-    --theme-negative: #fea7b1;
-    --theme-negative-bg: #42212a;
-    --theme-negative-line: #732632;
-    --theme-warning: #eed49f;
-    --theme-today: #b7bdf8;
-    --theme-chart-line: #444b57;
-    --theme-chart: #46634e;
-    --theme-chart-low: #a6da95;
-    --theme-chart-negative: #fea7b1;
-    --theme-link-hover: #b5cffc;
-    --theme-notice-bg: #3b3422;
-    --theme-notice-border: #735a26;
-    --theme-scrollbar: #444b57;
+    --theme-brand-bg: var(--quoin-accent-blue-bg);
+    --theme-brand-text: var(--quoin-text);
+    --theme-pto-date: var(--quoin-blue-bright);
+    --theme-pto-text: var(--quoin-text);
+    --theme-holiday-bg: var(--quoin-search-fill-bg);
+    --theme-holiday-text: var(--quoin-yellow-bright);
+    --theme-holiday-hover: var(--quoin-find-match-bg);
+    --theme-positive-surface: var(--quoin-replace-fill-bg);
+    --theme-positive-text: var(--quoin-green);
+    --theme-positive-muted: var(--quoin-green);
+    --theme-negative-bg: color-mix(
+      in srgb,
+      var(--quoin-accent-red-bg) 52%,
+      var(--quoin-base)
+    );
+    --theme-negative-line: var(--quoin-accent-red-bg);
+    --theme-notice-bg: var(--quoin-search-fill-bg);
+    --theme-notice-border: var(--quoin-accent-yellow-bg);
     --theme-panel-shadow: #00000026;
     --theme-modal-shadow: #00000073;
   }

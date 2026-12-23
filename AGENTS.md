@@ -38,8 +38,9 @@ or weaken checks to get a change through.
 - `src/lib/accrual.js` and `src/AccrualSettings.svelte`: service counts, monthly staff rates, policy
   choices, milestone dates, and the shared employment schedule editor.
 - `src/app.css`: layout and component styling consuming `--theme-*` variables.
-- `src/themes.css`: Quoin-derived light palette and Quoin dark palette variables with system and
-  explicit appearance rules. Keep both dark palette declarations synchronized when changing colors.
+- `src/themes.css`: official Quoin light and dark palette tokens mapped to `--theme-*` variables
+  with system and explicit appearance rules. Keep both dark palette declarations synchronized when
+  changing colors.
 - `src/Icon.svelte`: shared SVG icons.
 - `src/main.js` and `index.html`: application entry points. The early script in `index.html`
   restores an explicit theme before the application loads.
